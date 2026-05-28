@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<title>FET2SNN | One Click, One Inference</title>
+<meta name="description" content="Pre-TCAD analytical simulation tool for GAA Nanosheet FET to Spiking Neural Network accelerator design">
+<meta name="keywords" content="GAA Nanosheet FET, TCAD, SNN, Neuromorphic, VLSI, Device Simulation, LIF Neuron">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js core and add-ons -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f8f9ff; --card:#ffffff; --card-h:#fcfbff;
+  --border:#e0d4ff; --border-glow:rgba(124,58,237,.35);
+  --violet:#7c3aed; --vl:#8b5cf6; --vm:#a78bfa; --vp:#f3e8ff;
+  --blue:#0ea5e9; --green:#10b981; --magenta:#d946ef;
+  --cyan:#06b6d4; --amber:#f59e0b;
+  --text:#1e1e2f; --ts:#4b5563; --tm:#9ca3af;
+  --mono:'Fira Code',monospace; --sans:'Inter',sans-serif; --outfit:'Outfit',sans-serif;
+  --tr:all .28s cubic-bezier(.4,0,.2,1);
+  --sh1:0 4px 15px rgba(124,58,237,.05);
+  --sh2:0 10px 30px rgba(124,58,237,.09);
+}
+[data-theme="dark"]{
+  --bg:#0a0a1a; --card:#111122; --card-h:#1a1a2e;
+  --border:#2a2a4a; --border-glow:rgba(0,242,254,.4);
+  --violet:#00f2fe; --vl:#00c6fb; --vm:#38bdf8; --vp:#1e1e3a;
+  --text:#e2e8f0; --ts:#cbd5e1; --tm:#94a3b8;
+  --sh1:0 4px 15px rgba(0,0,0,.4);
+  --sh2:0 10px 30px rgba(0,242,254,.15);
+}
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(circle at 12% 15%,rgba(0,242,254,.05) 0%,transparent 45%),
+    radial-gradient(circle at 88% 85%,rgba(14,165,233,.05) 0%,transparent 45%),
+    linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);
+}
+[data-theme="dark"] .pi, [data-theme="dark"] .smc, [data-theme="dark"] .bp-box, [data-theme="dark"] .gm-card { background: #1a1a2e; }
+[data-theme="dark"] .btn:not(.bv):not(.bb):not(.bg2):not(.bm):not(.ba) { background: #1e1e3a; color: #e2e8f0; border-color: #2a2a4a; }
+[data-theme="dark"] .btn:not(.bv):not(.bb):not(.bg2):not(.bm):not(.ba):hover { border-color: var(--violet); background: #2a2a4a; }
+[data-theme="dark"] .sel, [data-theme="dark"] .nf, [data-theme="dark"] .sw input { background: #1e1e3a; color: #e2e8f0; border-color: #2a2a4a; }
+[data-theme="dark"] .dl-btn { background: rgba(30,30,58,0.9); }
+[data-theme="dark"] .dt th { background: #1a1a2e; border-bottom-color: #2a2a4a; }
+[data-theme="dark"] .rt th { background: #1a1a2e; border-bottom-color: #2a2a4a; }
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg); font-family:var(--sans); color:var(--text); line-height:1.6;
+  background-image:
+    radial-gradient(circle at 12% 15%,rgba(124,58,237,.04) 0%,transparent 45%),
+    radial-gradient(circle at 88% 85%,rgba(14,165,233,.03) 0%,transparent 45%),
+    linear-gradient(rgba(224,212,255,.18) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(224,212,255,.18) 1px,transparent 1px);
+  background-size:100% 100%,100% 100%,30px 30px,30px 30px;
+}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:#e0d4ff;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--violet)}
+.pw{max-width:1440px;margin:0 auto;padding:2rem 1.5rem 5rem}
+
+/* HEADER */
+.hdr{text-align:center;padding:2.5rem 1rem;margin-bottom:2.5rem;border-bottom:1px solid var(--border)}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:1rem;margin-bottom:.6rem}
+.li{font-size:3rem;background:linear-gradient(135deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 10px rgba(124,58,237,.2))}
+.li.brain{background:linear-gradient(135deg,var(--magenta),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hdr h1{font-family:var(--outfit);font-size:3.8rem;font-weight:800;line-height:1.1;background:linear-gradient(135deg,var(--violet) 0%,var(--vl) 50%,var(--cyan) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.03em}
+.sub{font-family:var(--outfit);font-size:.9rem;font-weight:700;color:var(--violet);letter-spacing:3px;text-transform:uppercase;margin-top:.2rem}
+.tag{font-size:.88rem;color:var(--ts);margin-top:.4rem}
+.hbadges{display:flex;justify-content:center;flex-wrap:wrap;gap:.45rem;margin-top:.9rem}
+.hb{font-family:var(--mono);font-size:.68rem;padding:.22rem .7rem;border-radius:20px;border:1px solid var(--border);background:var(--vp);color:var(--violet)}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:1.5rem;padding:1.75rem;margin-bottom:1.75rem;box-shadow:var(--sh1);transition:var(--tr);position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--violet),transparent);opacity:.3}
+.card:hover{border-color:var(--border-glow);box-shadow:var(--sh2)}
+.ct{font-family:var(--outfit);font-size:1.2rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:.6rem;margin-bottom:1.4rem;padding-bottom:.65rem;border-bottom:1px solid rgba(124,58,237,.1)}
+.ct i{color:var(--violet)}
+
+/* GRID */
+.mg{display:grid;grid-template-columns:400px 1fr;gap:1.75rem;align-items:start}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1.75rem}
+@media(max-width:1100px){.mg{grid-template-columns:1fr}}
+@media(max-width:760px){.two{grid-template-columns:1fr}}
+
+/* INPUTS */
+.isg{margin-bottom:1.1rem}
+.isl{font-family:var(--outfit);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--violet);margin-bottom:.75rem;display:flex;align-items:center;gap:.4rem}
+.isl::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.ig{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.9rem}
+.ig label{font-size:.77rem;font-weight:600;color:var(--ts);display:flex;align-items:center;justify-content:space-between}
+.ig label .u{font-family:var(--mono);font-size:.7rem;color:var(--tm)}
+.sr{display:flex;align-items:center;gap:.6rem}
+.sr input[type=range]{flex:1;height:5px;background:#e0d4ff;border-radius:3px;outline:none;accent-color:var(--violet);cursor:pointer}
+.nf{background:#fff;border:1px solid var(--border);padding:.38rem .6rem;border-radius:.45rem;color:var(--text);font-family:var(--mono);font-size:.8rem;width:82px;text-align:right;transition:var(--tr)}
+.nf:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,58,237,.08)}
+.sel{width:100%;background:#fff;border:1px solid var(--border);padding:.5rem .85rem;border-radius:.45rem;color:var(--text);font-family:var(--outfit);font-size:.86rem;font-weight:600;cursor:pointer;transition:var(--tr);appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%237c3aed' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-color:#fff;padding-right:2rem}
+.sel:focus{outline:none;border-color:var(--violet)}
+.lv{font-family:var(--mono);font-size:.8rem;color:var(--violet);font-weight:600;min-width:82px;text-align:right}
+.mn{font-size:.69rem;color:var(--tm);font-style:italic;margin-top:.6rem;line-height:1.5}
+
+/* PARAMS GRID */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.pi{background:#faf9ff;border:1px solid var(--border);border-radius:.75rem;padding:.7rem .9rem;transition:var(--tr)}
+.pi:hover{border-color:var(--vm)}
+.pn{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--ts)}
+.pv{font-family:var(--mono);font-size:1.05rem;font-weight:600;color:var(--violet);margin:.1rem 0}
+.pu{font-size:.62rem;color:var(--tm)}
+.pi.blue .pv{color:var(--blue)} .pi.green .pv{color:var(--green)} .pi.mag .pv{color:var(--magenta)} .pi.amb .pv{color:var(--amber)}
+
+/* SNN METRICS */
+.sm{display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.smc{text-align:center;padding:1.1rem .65rem;border-radius:.9rem;border:1px solid var(--border);background:#faf9ff;position:relative;overflow:hidden;transition:var(--tr)}
+.smc:hover{transform:translateY(-2px);border-color:var(--vm)}
+.smc.en{border-bottom:3px solid var(--blue)} .smc.la{border-bottom:3px solid var(--green)} .smc.ac{border-bottom:3px solid var(--violet)}
+.sl2{font-family:var(--outfit);font-size:.73rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--ts);margin-bottom:.35rem}
+.sv{font-family:var(--mono);font-size:1.6rem;font-weight:700;line-height:1.1}
+.sv.bl{color:var(--blue)} .sv.gr{color:var(--green)} .sv.vi{color:var(--violet)}
+.sunit{font-size:.68rem;color:var(--tm);margin-top:.15rem}
+
+/* CHARTS */
+.cc{position:relative;width:100%;height:268px}
+.ctb{display:flex;justify-content:space-between;align-items:center;margin-bottom:.9rem;flex-wrap:wrap;gap:.5rem}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:.42rem;padding:.55rem 1rem;border-radius:2rem;font-family:var(--outfit);font-weight:700;font-size:.8rem;cursor:pointer;border:1px solid var(--border);background:linear-gradient(135deg,#fff 0%,#f4f2ff 100%);color:var(--text);transition:var(--tr);user-select:none}
+.btn:hover{border-color:var(--violet);background:linear-gradient(135deg,#f4f2ff 0%,#eae5ff 100%);transform:translateY(-1px)}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.dl-btn{position:absolute;top:5px;right:5px;z-index:10;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:6px;background:rgba(255,255,255,0.9);border:1px solid var(--border);color:var(--violet);cursor:pointer;opacity:0.3;transition:var(--tr);box-shadow:0 2px 5px rgba(0,0,0,0.1)}
+.dl-btn:hover{opacity:1;background:var(--vp);border-color:var(--vm);transform:translateY(-1px)}
+.bv{background:linear-gradient(135deg,var(--violet) 0%,var(--vl) 100%);border:none;color:#fff}
+.bv:hover{background:linear-gradient(135deg,var(--vl) 0%,var(--violet) 100%);box-shadow:0 4px 15px rgba(124,58,237,.3);color:#fff;border:none}
+.bb{background:rgba(14,165,233,.07);border-color:rgba(14,165,233,.3);color:var(--blue)}
+.bb:hover{background:rgba(14,165,233,.14);border-color:var(--blue)}
+.bg2{background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.3);color:var(--green)}
+.bg2:hover{background:rgba(16,185,129,.14);border-color:var(--green)}
+.bm{background:rgba(217,70,239,.07);border-color:rgba(217,70,239,.3);color:var(--magenta)}
+.bm:hover{background:rgba(217,70,239,.14);border-color:var(--magenta)}
+.ba{background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.3);color:var(--amber)}
+.ba:hover{background:rgba(245,158,11,.14);border-color:var(--amber)}
+.br{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center}
+
+/* NETLIST */
+.nb{background:#12122a;color:#c4c4ff;font-family:var(--mono);font-size:.7rem;padding:1.1rem;border-radius:.75rem;overflow:auto;white-space:pre;max-height:280px;border:1px solid rgba(124,58,237,.2);box-shadow:inset 0 2px 8px rgba(0,0,0,.25);line-height:1.75;display:none;margin-top:1rem}
+.nb.vis{display:block}
+
+/* TABLE */
+.ttb{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.9rem;flex-wrap:wrap}
+.sw{position:relative;flex:1;max-width:340px}
+.sw i{position:absolute;left:.82rem;top:50%;transform:translateY(-50%);color:var(--tm);font-size:.78rem}
+.sw input{width:100%;background:#fff;border:1px solid var(--border);padding:.52rem 1rem .52rem 2.2rem;border-radius:.6rem;font-family:var(--sans);font-size:.83rem;color:var(--text);transition:var(--tr)}
+.sw input:focus{outline:none;border-color:var(--violet);box-shadow:0 0 0 3px rgba(124,58,237,.08)}
+.tw{overflow-x:auto;max-height:400px;border-radius:1rem;border:1px solid var(--border)}
+table.dt{width:100%;border-collapse:collapse;font-size:.78rem}
+.dt th{background:var(--vp);color:var(--violet);font-family:var(--outfit);font-weight:700;font-size:.7rem;text-transform:uppercase;letter-spacing:.5px;padding:.8rem .9rem;white-space:nowrap;position:sticky;top:0;z-index:10;cursor:pointer;user-select:none;transition:var(--tr);border-bottom:2px solid var(--border)}
+.dt th:hover{background:#e9d5ff}
+.dt th .si{margin-left:.3rem;opacity:.5;font-size:.62rem}
+.dt th.sa .si::after{content:'↑'} .dt th.sd .si::after{content:'↓'} .dt th:not(.sa):not(.sd) .si::after{content:'⇅'}
+.dt td{padding:.65rem .9rem;border-bottom:1px solid rgba(224,212,255,.5);color:var(--text);white-space:nowrap}
+.dt td.m{font-family:var(--mono);font-weight:600;color:var(--violet)}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:#faf8ff}
+
+/* PARETO STATS */
+.ps{display:flex;gap:.75rem;margin-top:.7rem;flex-wrap:wrap}
+.pst{font-family:var(--mono);font-size:.7rem;padding:.22rem .7rem;border-radius:12px;border:1px solid var(--border);background:var(--vp);color:var(--violet)}
+
+/* MISC */
+.it{font-size:.77rem;color:var(--ts)}
+.bdg{display:inline-flex;align-items:center;gap:.3rem;padding:.18rem .6rem;border-radius:20px;font-family:var(--mono);font-size:.66rem;font-weight:600;background:var(--vp);border:1px solid rgba(124,58,237,.2);color:var(--violet)}
+@media(max-width:600px){.hdr h1{font-size:2.5rem}.sm{grid-template-columns:1fr}.pg{grid-template-columns:1fr}}
+/* ===== BSIM-CMG SECTION ===== */
+.gm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:1.25rem}
+.gm-card{padding:.9rem .5rem;border:2px solid var(--border);border-radius:1rem;cursor:pointer;text-align:center;transition:var(--tr);background:#faf9ff;user-select:none}
+.gm-card:hover{border-color:var(--vm);background:var(--vp);transform:translateY(-2px)}
+.gm-card.gm-active{border-color:var(--violet);background:var(--vp);box-shadow:0 0 0 3px rgba(124,58,237,.13)}
+.gm-ico{font-size:1.7rem;margin-bottom:.35rem}
+.gm-lbl{font-family:var(--outfit);font-size:.74rem;font-weight:700;color:var(--text)}
+.gm-sub{font-size:.64rem;color:var(--tm);margin-top:.15rem;font-family:var(--mono)}
+.bp-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin:1rem 0}
+.bp-box{background:#faf9ff;border:1px solid var(--border);border-radius:.9rem;padding:1.1rem}
+.bp-hd{font-family:var(--outfit);font-size:.78rem;font-weight:700;color:var(--violet);margin-bottom:.8rem;text-transform:uppercase;letter-spacing:.8px}
+.weff-box{background:linear-gradient(135deg,var(--vp),#fff);border:2px solid rgba(124,58,237,.22);border-radius:1rem;padding:1.1rem 1rem;text-align:center;margin:.75rem 0}
+.weff-num{font-family:var(--mono);font-size:1.8rem;font-weight:700;color:var(--violet);line-height:1.1}
+.weff-eq{font-size:.68rem;color:var(--ts);margin-top:.35rem;font-family:var(--mono);word-break:break-all}
+.bsim-nb{background:#0c0c1e;color:#b8b8ff;font-family:var(--mono);font-size:.68rem;padding:1.2rem;border-radius:.75rem;overflow:auto;white-space:pre;max-height:380px;border:1px solid rgba(124,58,237,.2);line-height:1.82}
+.rt{width:100%;border-collapse:collapse;font-size:.77rem}
+.rt th{background:var(--vp);color:var(--violet);padding:.65rem .85rem;font-family:var(--outfit);font-weight:700;font-size:.69rem;text-transform:uppercase;letter-spacing:.5px;border-bottom:2px solid var(--border);white-space:nowrap}
+.rt td{padding:.58rem .85rem;border-bottom:1px solid rgba(224,212,255,.4);color:var(--text)}
+.rt td.m{font-family:var(--mono);color:var(--violet);font-weight:600}
+.rt tr:hover td{background:#faf8ff}
+.rt tr:last-child td{border-bottom:none}
+.sec-lbl{font-family:var(--outfit);font-size:.78rem;font-weight:700;color:var(--violet);margin:.9rem 0 .5rem;letter-spacing:.5px}
+@media(max-width:760px){.gm-grid{grid-template-columns:repeat(2,1fr)}.bp-grid{grid-template-columns:1fr}}
+/* ===== SENTAURUS SECTION ===== */
+.cb-grid{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .75rem}
+.cb-item{display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--ts);cursor:pointer;padding:.3rem .5rem;border-radius:.4rem;transition:var(--tr);line-height:1.4}
+.cb-item:hover{background:rgba(124,58,237,.05);color:var(--text)}
+.cb-item input[type=checkbox],.cb-item input[type=radio]{accent-color:var(--violet);cursor:pointer;flex-shrink:0}
+.sent-preview{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-top:.75rem}
+.sent-note{font-size:.68rem;color:var(--tm);font-style:italic;margin-top:.6rem;line-height:1.5;padding:.5rem .75rem;background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);border-radius:.5rem}
+</style>
+</head>
+<body>
+<div class="pw">
+
+<!-- HEADER -->
+<header class="hdr" style="position:relative;">
+  <div style="position:absolute; top:1.5rem; right:1.5rem; display:flex; gap:0.5rem;">
+    <button id="helpBtn" class="btn bg2" style="border-radius:20px; padding:0.4rem 1rem; font-size:0.8rem; justify-content:center;" onclick="document.getElementById('equations').scrollIntoView({behavior: 'smooth'})" title="View Equations">
+      <i class="fas fa-question-circle"></i> Help
+    </button>
+    <button id="themeToggle" class="btn bv" style="border-radius:50%; width:40px; height:40px; padding:0; justify-content:center;" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+      <i class="fas fa-moon"></i>
+    </button>
+  </div>
+  <div class="logo-row">
+    <i class="fas fa-microchip li"></i>
+    <i class="fas fa-brain li brain"></i>
+  </div>
+  <h1>FET2SNN</h1>
+  <div class="sub">One Click, One Inference</div>
+</header>
+
+<!-- MAIN GRID -->
+<div class="mg">
+
+  <div class="card" id="inputPanel">
+    <div class="ct" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+      <div><i class="fas fa-sliders"></i> Device Design Inputs</div>
+      <div style="font-size: 0.8rem; font-weight: 500; display: flex; align-items: center; gap: 0.5rem;">
+        <label>Process Corner:</label>
+        <select id="cornerSelect" style="padding: 0.2rem 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-body); color: var(--text);">
+          <option value="TT">Typical (TT)</option>
+          <option value="FF">Fast (FF)</option>
+          <option value="SS">Slow (SS)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- GEOMETRY -->
+    <div class="isg">
+      <div class="isl"><i class="fas fa-ruler"></i> Geometry</div>
+      <div class="ig">
+        <label>Gate Length L<sub>g</sub> <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slLg" min="8" max="16" step="0.5" value="12"><input type="number" id="nLg" class="nf" value="12" min="8" max="16" step="0.5"></div>
+      </div>
+      <div class="ig">
+        <label>Sheet Width W<sub>ns</sub> <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slWns" min="10" max="30" step="1" value="20"><input type="number" id="nWns" class="nf" value="20" min="10" max="30" step="1"></div>
+      </div>
+      <div class="ig">
+        <label>Sheet Thickness T<sub>ns</sub> <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slTns" min="3" max="7" step="0.2" value="5"><input type="number" id="nTns" class="nf" value="5" min="3" max="7" step="0.2"></div>
+      </div>
+      <div class="ig">
+        <label>Stacked Sheets N<sub>stacks</sub></label>
+        <div class="sr"><input type="range" id="slNst" min="1" max="4" step="1" value="3"><input type="number" id="nNst" class="nf" value="3" min="1" max="4" step="1"></div>
+      </div>
+      <div class="ig">
+        <label>Spacer Dielectric κ</label>
+        <select id="selKs" class="sel">
+          <option value="1">κ = 1.0 — Vacuum / Air</option>
+          <option value="3.9">κ = 3.9 — SiO₂</option>
+          <option value="7" selected>κ = 7.0 — Si₃N₄ (default)</option>
+          <option value="9">κ = 9.0 — Al₂O₃</option>
+          <option value="22">κ = 22 — HfO₂</option>
+          <option value="25">κ = 25 — ZrO₂</option>
+          <option value="39">κ = 39 — TiO₂ (JL-TreeFET opt)</option>
+          <option value="custom">Custom value…</option>
+        </select>
+        <div id="ckWrap" style="display:none;margin-top:.45rem">
+          <input type="number" id="nKc" class="nf" placeholder="1–44" min="1" max="44" step="0.1" style="width:100%">
+        </div>
+      </div>
+      <div class="ig">
+        <label>Spacer Architecture</label>
+        <select id="selSpArch" class="sel">
+          <option value="single" selected>Single-k (Uniform)</option>
+          <option value="dual">Dual-k (High-k Inner + Air Outer)</option>
+          <option value="triple">Triple-k (SiO₂ + Si₃N₄ + Air)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- PROCESS -->
+    <div class="isg">
+      <div class="isl"><i class="fas fa-flask"></i> Process & Material</div>
+      <div class="ig">
+        <label>Channel Material</label>
+        <select id="selChMat" class="sel">
+          <option value="Si" selected>Silicon (Baseline)</option>
+          <option value="VP">Violet Phosphorene (VP - LP)</option>
+          <option value="BP">Black Phosphorene (BP - HP)</option>
+          <option value="SiGe">SiGe (Strained)</option>
+          <option value="InGaAs">InGaAs (High Mob)</option>
+        </select>
+      </div>
+      <div class="ig">
+        <label>Oxide Thickness EOT <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slEOT" min="0.6" max="1.2" step="0.02" value="0.8"><input type="number" id="nEOT" class="nf" value="0.8" min="0.6" max="1.2" step="0.02"></div>
+      </div>
+      <div class="ig">
+        <label>Channel Doping N<sub>ch</sub> <span class="u">cm⁻³</span></label>
+        <div class="sr"><input type="range" id="slNch" min="0" max="1" step="0.01" value="0.5"><span class="lv" id="dNch">1.00×10¹⁶</span></div>
+      </div>
+      <div class="ig">
+        <label>S/D Doping N<sub>SD</sub> <span class="u">cm⁻³</span></label>
+        <div class="sr"><input type="range" id="slNSD" min="0" max="1" step="0.01" value="1"><span class="lv" id="dNSD">1.00×10²⁰</span></div>
+      </div>
+    </div>
+
+    <!-- BIASING -->
+    <div class="isg">
+      <div class="isl"><i class="fas fa-bolt"></i> Biasing &amp; Environment</div>
+      <div class="ig">
+        <label>Supply Voltage V<sub>dd</sub> <span class="u">V</span></label>
+        <div class="sr"><input type="range" id="slVdd" min="0.5" max="1.1" step="0.02" value="0.7"><input type="number" id="nVdd" class="nf" value="0.7" min="0.5" max="1.1" step="0.02"></div>
+      </div>
+      <div class="ig">
+        <label>Temperature T <span class="u">°C</span></label>
+        <div class="sr"><input type="range" id="slT" min="25" max="125" step="5" value="25"><input type="number" id="nT" class="nf" value="25" min="25" max="125" step="5"></div>
+      </div>
+    </div>
+
+    <p class="mn"><i class="fas fa-info-circle"></i> Analytical models calibrated against Loubet 2017, Lee 2025, Kaur 2025, Lakshmana 2026, Dixit 2025, Yeung 2018, Aruna Kumari 2025, Dewangan 2025. All results are pre-TCAD approximations.</p>
+  </div>
+
+  <!-- RESULTS COLUMN -->
+  <div>
+    <!-- 3D TCAD Structure Viewer with Mesh and Nodes (Highly Realistic) -->
+    <div class="card" style="padding-bottom: 0.5rem;">
+      <div class="ct" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+        <span><i class="fas fa-microscope"></i> 3D TCAD Structure (Realistic Materials &amp; Doping) <span class="it" style="font-weight:normal;">(Drag to rotate, scroll to zoom)</span></span>
+        <button id="toggleMeshBtn" class="btn bb" style="font-size:0.75rem; padding:0.4rem 0.8rem; margin:0;" onclick="if(window.toggleMesh) window.toggleMesh();"><i class="fas fa-cubes"></i> Toggle Mesh</button>
+      </div>
+      <div id="threeCanvas" style="width:100%; height:550px; background:#0a0a1a; border-radius:0.75rem; margin-bottom: 0.5rem; overflow:hidden; position:relative;"></div>
+      <div style="text-align:center; display:flex; flex-wrap:wrap; justify-content:center; gap:0.5rem;">
+        <span class="bdg" style="color:#3a86ff; border-color:#3a86ff; background:transparent;"><i class="fas fa-square" style="color:#3a86ff"></i> Metal Gate</span>
+        <span class="bdg" style="color:#ffaa44; border-color:#ffaa44; background:transparent;"><i class="fas fa-square" style="color:#ffaa44"></i> High‑k Dielectric</span>
+        <span class="bdg" style="color:#cccccc; border-color:#cccccc; background:transparent;"><i class="fas fa-square" style="color:#cccccc"></i> Silicon Channel</span>
+        <span class="bdg" style="color:#ff6347; border-color:#ff6347; background:transparent;"><i class="fas fa-square" style="color:#ff6347"></i> Source/Drain</span>
+        <span class="bdg" style="color:#8b4513; border-color:#8b4513; background:transparent;"><i class="fas fa-square" style="color:#8b4513"></i> Substrate</span>
+      </div>
+    </div>
+    <!-- Device Parameters -->
+    <div class="card">
+      <div class="ct"><i class="fas fa-microchip"></i> Computed Electrical Parameters</div>
+      <div class="pg" id="pgrid"></div>
+      <p class="mn" style="margin-top:.7rem"><i class="fas fa-info-circle"></i> Ion &amp; Ioff normalized per µm of W<sub>eff</sub>; g<sub>m</sub>, g<sub>ds</sub> per µm of W<sub>eff</sub>.</p>
+    </div>
+    <!-- SNN Predictions -->
+    <div class="card">
+      <div class="ct"><i class="fas fa-brain"></i> SNN Performance Prediction <span class="bdg" style="margin-left:auto">LightGBM-Derived</span></div>
+      <div class="sm">
+        <div class="smc en">
+          <div class="sl2"><i class="fas fa-bolt" style="color:var(--blue)"></i> Energy / Spike</div>
+          <div class="sv bl" id="sEn">—</div>
+          <div class="sunit">femtojoules (fJ)</div>
+        </div>
+        <div class="smc la">
+          <div class="sl2"><i class="fas fa-clock" style="color:var(--green)"></i> Inference Latency</div>
+          <div class="sv gr" id="sLa">—</div>
+          <div class="sunit">milliseconds (ms)</div>
+        </div>
+        <div class="smc ac">
+          <div class="sl2"><i class="fas fa-bullseye" style="color:var(--violet)"></i> SNN Accuracy</div>
+          <div class="sv vi" id="sAc">—</div>
+          <div class="sunit">percent (%)</div>
+        </div>
+      </div>
+      <p class="mn" style="margin-top:.9rem"><i class="fas fa-info-circle"></i> Energy ≥ 0.01 fJ · Latency ≥ 0.5 ms · Accuracy clamped 50–98%.</p>
+      <div class="sent-note" style="margin-top:0.75rem"><i class="fas fa-check-circle" style="color:var(--green)"></i> <strong>Recalibrated (2026):</strong> Analytical models & LightGBM SNN coefficients are now exactly calibrated to the 17-device benchmark dataset using Sentaurus TCAD (MLDA + Lombardi confinement).</div>
+    </div>
+  </div>
+</div><!-- /mg -->
+
+<!-- TRANSFER + OUTPUT CHARTS -->
+<div class="two">
+  <div class="card">
+    <div class="ct"><i class="fas fa-chart-line"></i> Transfer Characteristic (I<sub>d</sub>–V<sub>gs</sub>)</div>
+    <div class="ctb">
+      <span class="it">V<sub>ds</sub> = V<sub>dd</sub> (saturation region)</span>
+      <button class="btn bv" id="btnTog" onclick="toggleTrLog()"><i class="fas fa-exchange-alt"></i> Log Scale</button>
+    </div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('tr','transfer_characteristic')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chTr"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><i class="fas fa-chart-area"></i> Output Characteristic (I<sub>d</sub>–V<sub>ds</sub>)</div>
+    <div class="ctb"><span class="it">Multiple V<sub>gs</sub> bias points</span></div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('out','output_characteristic')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chOut"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- PARETO + SPACER BAR -->
+<div class="two">
+  <div class="card">
+    <div class="ct"><i class="fas fa-filter"></i> Pareto Front Optimisation</div>
+    <div class="ctb">
+      <span class="it">Energy (fJ) vs Accuracy (%) — 200 random samples</span>
+      <label style="font-size:0.8rem; margin:0 1rem; color:var(--text-muted); display:flex; align-items:center; gap:0.25rem;">
+        <input type="checkbox" id="cbParetoCurrent" checked onchange="runPareto()"> Highlight Current
+      </label>
+      <button class="btn bv" id="btnPar" onclick="runPareto()"><i class="fas fa-random"></i> Generate Pareto</button>
+    </div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('par','pareto_front')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chPar"></canvas>
+    </div>
+    <div class="ps" id="pstats" style="display:none"></div>
+  </div>
+  <div class="card">
+    <div class="ct"><i class="fas fa-chart-bar"></i> Spacer κ Comparison</div>
+    <div class="ctb">
+      <span class="it">I<sub>on</sub>/I<sub>off</sub> ratio vs spacer material</span>
+      <button class="btn bb" onclick="updSpacer()"><i class="fas fa-sync"></i> Refresh</button>
+    </div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('sp','spacer_comparison')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chSp"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- NEW EXTRA CHARTS -->
+<div class="two">
+  <div class="card">
+    <div class="ct"><i class="fas fa-temperature-high"></i> V<sub>th</sub> vs Temperature</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('vthT','vth_vs_temp')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chVthT"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><i class="fas fa-temperature-high"></i> SS vs Temperature</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('ssT','ss_vs_temp')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chSST"></canvas>
+    </div>
+  </div>
+</div>
+<div class="two">
+  <div class="card">
+    <div class="ct"><i class="fas fa-ruler"></i> I<sub>on</sub> vs Gate Length</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('ionLg','ion_vs_lg')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chIonLg"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><i class="fas fa-ruler"></i> DIBL vs Gate Length</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('diblLg','dibl_vs_lg')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chDIBLLg"></canvas>
+    </div>
+  </div>
+</div>
+<div class="two">
+  <div class="card">
+    <div class="ct"><i class="fas fa-arrows-alt-h"></i> I<sub>on</sub> vs Nanosheet Width</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('ionWns','ion_vs_wns')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chIonWns"></canvas>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ct"><i class="fas fa-temperature-high"></i> Mobility vs Temperature</div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('muT','mobility_vs_temp')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chMuT"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- SNN PERFORMANCE VS DEVICE PARAMETERS -->
+<div class="card">
+  <div class="ct"><i class="fas fa-brain"></i> SNN Performance vs Device Parameters</div>
+  <div class="ctb"><span class="it">These plots show how SNN performance would change if only one parameter varies, with others held at current values.</span></div>
+  <div class="two">
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('snnEn','snn_energy_vs_ion')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chSnnEn"></canvas>
+    </div>
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('snnLa','snn_latency_vs_ioff')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chSnnLa"></canvas>
+    </div>
+  </div>
+  <div class="two" style="margin-top:1.25rem;">
+    <div class="cc">
+      <button class="dl-btn" onclick="dlChart('snnAc','snn_accuracy_vs_temp')" title="Download as PNG (high resolution)"><i class="fas fa-download"></i></button>
+      <canvas id="chSnnAc"></canvas>
+    </div>
+    <div style="display:none"></div>
+  </div>
+</div>
+
+<!-- TOOLS & EXPORT -->
+<div class="card">
+  <div class="ct"><i class="fas fa-tools"></i> Simulation Tools &amp; Export</div>
+  <div class="br">
+    <button class="btn bv" onclick="toggleNetlist()"><i class="fas fa-code"></i> SPICE Netlist</button>
+    <button class="btn bb" onclick="exportPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
+    <button class="btn bg2" onclick="exportCSV()"><i class="fas fa-file-csv"></i> Export Params CSV</button>
+    <button class="btn bm" onclick="exportTableCSV()"><i class="fas fa-table"></i> Export Table CSV</button>
+    <button class="btn ba" onclick="resetDef()"><i class="fas fa-undo"></i> Reset Defaults</button>
+  </div>
+  <div class="nb" id="netBox"></div>
+</div>
+
+
+<!-- ===== BSIM-CMG MODEL CARD GENERATOR ===== -->
+<div class="card">
+  <div class="ct"><i class="fas fa-file-code"></i> BSIM-CMG 112.1.0 Model Card Generator <span class="bdg" style="margin-left:auto">Analytical → SPICE</span></div>
+
+  <div class="sec-lbl">① Select Geometry Mode (GEOMOD)</div>
+  <div class="gm-grid">
+    <div class="gm-card" id="gm1" onclick="selGeomod(1)">
+      <div class="gm-ico">⊡</div>
+      <div class="gm-lbl">Double-Gate</div>
+      <div class="gm-sub">GEOMOD = 1</div>
+    </div>
+    <div class="gm-card gm-active" id="gm3" onclick="selGeomod(3)">
+      <div class="gm-ico">⊞</div>
+      <div class="gm-lbl">Triple-Gate FinFET</div>
+      <div class="gm-sub">GEOMOD = 3</div>
+    </div>
+    <div class="gm-card" id="gm6" onclick="selGeomod(6)">
+      <div class="gm-ico">⬡</div>
+      <div class="gm-lbl">GAA Rect. NS</div>
+      <div class="gm-sub">GEOMOD = 6</div>
+    </div>
+    <div class="gm-card" id="gm7" onclick="selGeomod(7)">
+      <div class="gm-ico">⬤</div>
+      <div class="gm-lbl">GAA Cylindrical</div>
+      <div class="gm-sub">GEOMOD = 7</div>
+    </div>
+  </div>
+
+  <div class="sec-lbl">② Fin / Sheet Geometry Inputs</div>
+  <div class="bp-grid">
+    <div class="bp-box">
+      <div class="bp-hd"><i class="fas fa-ruler-combined"></i> Fin / Sheet Dimensions</div>
+      <div class="ig">
+        <label>H<sub>FIN</sub> — Fin Height <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slHfin" min="5" max="100" step="1" value="40"><input type="number" id="nHfin" class="nf" value="40" min="5" max="100"></div>
+      </div>
+      <div class="ig">
+        <label>T<sub>FIN</sub> — Bottom Width <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slTfin" min="3" max="30" step="0.5" value="8"><input type="number" id="nTfin" class="nf" value="8" min="3" max="30"></div>
+      </div>
+      <div class="ig">
+        <label>DELFIN — Taper Δ (W<sub>bot</sub>−W<sub>top</sub>) <span class="u">nm</span></label>
+        <div class="sr"><input type="range" id="slDelfin" min="0" max="10" step="0.1" value="0"><input type="number" id="nDelfin" class="nf" value="0" min="0" max="10" step="0.1"></div>
+      </div>
+      <div class="ig">
+        <label>N<sub>FIN</sub> — Fin / Sheet Count</label>
+        <div class="sr"><input type="range" id="slNfinB" min="1" max="50" step="1" value="10"><input type="number" id="nNfinB" class="nf" value="10" min="1" max="50"></div>
+      </div>
+      <div class="ig">
+        <label>Wire Diameter D <span class="u">nm</span> <span style="font-size:.65rem;color:var(--tm)">(GEOMOD=7 only)</span></label>
+        <div class="sr"><input type="range" id="slDiam" min="3" max="20" step="0.5" value="8"><input type="number" id="nDiam" class="nf" value="8" min="3" max="20"></div>
+      </div>
+      <div class="ig">
+        <label>BULKMOD</label>
+        <select id="selBulk" class="sel" onchange="genBsimCard()"><option value="0">0 — SOI substrate</option><option value="1" selected>1 — Bulk substrate</option></select>
+      </div>
+    </div>
+    <div class="bp-box">
+      <div class="bp-hd"><i class="fas fa-calculator"></i> W<sub>eff</sub> Preview</div>
+      <div class="weff-box">
+        <div class="weff-num" id="bWeff">—</div>
+        <div style="font-size:.72rem;color:var(--tm)">nm total effective width</div>
+        <div class="weff-eq" id="bWeffEq">—</div>
+      </div>
+      <div style="font-size:.71rem;color:var(--ts);line-height:1.75;padding:.5rem .25rem">
+        <strong style="color:var(--violet)">DG (GEOMOD=1):</strong><br>
+        &nbsp;W<sub>eff</sub> = N × 2 × H<sub>FIN</sub><br><br>
+        <strong style="color:var(--violet)">Triple-Gate (GEOMOD=3):</strong><br>
+        &nbsp;W<sub>eff</sub> = N × [2×√(H²+(ΔT/2)²) + W<sub>top</sub>]<br>
+        &nbsp;W<sub>top</sub> = T<sub>FIN</sub> − DELFIN<br><br>
+        <strong style="color:var(--violet)">GAA Rect. NS (GEOMOD=6):</strong><br>
+        &nbsp;W<sub>eff</sub> = N × 2×(H<sub>FIN</sub> + T<sub>FIN</sub>)<br><br>
+        <strong style="color:var(--violet)">GAA Cyl. NW (GEOMOD=7):</strong><br>
+        &nbsp;W<sub>eff</sub> = N × π × D
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-lbl">③ Generated BSIM-CMG .model Card <span style="font-weight:400;color:var(--tm);font-size:.7rem">(starting point — marked [~] need Si fitting)</span></div>
+  <div class="br" style="margin-bottom:.85rem">
+    <button class="btn bv" onclick="genBsimCard()"><i class="fas fa-sync"></i> Refresh</button>
+    <button class="btn bg2" onclick="copyBsimCard()"><i class="fas fa-copy"></i> Copy to Clipboard</button>
+    <button class="btn bb" onclick="dlBsimCard()"><i class="fas fa-download"></i> Download .mod</button>
+  </div>
+  <div class="bsim-nb" id="bsimCard">Click Refresh to generate model card…</div>
+</div>
+
+<!-- ===== BSIM-CMG QUICK REFERENCE ===== -->
+<div class="card">
+  <div class="ct"><i class="fas fa-book-open"></i> BSIM-CMG 112.1.0 Quick Reference</div>
+  <div class="two">
+    <div>
+      <p class="sec-lbl" style="margin-top:0">GEOMOD Selector Guide</p>
+      <div style="overflow-x:auto"><table class="rt">
+        <thead><tr><th>GEOMOD</th><th>Geometry</th><th>W_eff Formula</th></tr></thead>
+        <tbody>
+          <tr><td class="m">0</td><td>Planar / Bulk</td><td class="m">W × NFIN</td></tr>
+          <tr><td class="m">1</td><td>Double-Gate (DG)</td><td class="m">NFIN × 2×HFIN</td></tr>
+          <tr><td class="m">2</td><td>DG Asymmetric</td><td class="m">NFIN × 2×HFIN</td></tr>
+          <tr><td class="m">3</td><td>Triple-Gate FinFET ★</td><td class="m">NFIN×[2×L_sw + W_top]</td></tr>
+          <tr><td class="m">4</td><td>Π-Gate</td><td class="m">NFIN×(2H+TFIN+2δ)</td></tr>
+          <tr><td class="m">5</td><td>Ω-Gate</td><td class="m">NFIN×(2H+TFIN+2δ')</td></tr>
+          <tr><td class="m">6</td><td>GAA Rect. Nanosheet ★</td><td class="m">NFIN×2×(HFIN+TFIN)</td></tr>
+          <tr><td class="m">7</td><td>GAA Cylindrical NW ★</td><td class="m">NFIN×π×D</td></tr>
+        </tbody>
+      </table></div>
+      <p style="font-size:.68rem;color:var(--tm);margin-top:.5rem">★ Recommended for GAA Nanosheet FET designs from this tool.</p>
+    </div>
+    <div>
+      <p class="sec-lbl" style="margin-top:0">FET2SNN → BSIM-CMG Parameter Mapping</p>
+      <div style="overflow-x:auto"><table class="rt">
+        <thead><tr><th>FET2SNN</th><th>BSIM-CMG Param</th><th>Conversion</th></tr></thead>
+        <tbody>
+          <tr><td>V<sub>th</sub></td><td class="m">VTH0</td><td>Direct (V)</td></tr>
+          <tr><td>μ_eff</td><td class="m">U0</td><td>cm²/V·s direct</td></tr>
+          <tr><td>SS</td><td class="m">CDSC, PHIN</td><td>Via n-factor</td></tr>
+          <tr><td>DIBL</td><td class="m">ETA0, DSUB</td><td>÷1000 (mV/V→V/V)</td></tr>
+          <tr><td>E_sat</td><td class="m">VSAT</td><td>μ×Esat/2 (m/s)</td></tr>
+          <tr><td>EOT</td><td class="m">TOXE, EPSROX</td><td>nm → m</td></tr>
+          <tr><td>N<sub>ch</sub></td><td class="m">NDEP</td><td>cm⁻³ direct</td></tr>
+          <tr><td>T (°C)</td><td class="m">TEMP</td><td>+273.15 K</td></tr>
+          <tr><td>W<sub>ns</sub> / T<sub>ns</sub></td><td class="m">TFIN / HFIN</td><td>NS width/thickness</td></tr>
+          <tr><td>N<sub>stacks</sub></td><td class="m">NFIN</td><td>Sheet count</td></tr>
+          <tr><td>g<sub>m</sub></td><td class="m">UA, VSAT</td><td>Fit Id-Vd curves</td></tr>
+          <tr><td>I<sub>off</sub></td><td class="m">VOFF, CDSC</td><td>Fit Id-Vg log</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <div class="sec-lbl" style="margin-top:1.25rem">Parameter Extraction Flow (BSIM-CMG §4)</div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-top:.5rem">
+    <div class="pi">
+      <div class="pn">Step 1 — Subthreshold</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">I<sub>d</sub>–V<sub>g</sub> at V<sub>d</sub>=50mV<br>→ <span style="color:var(--violet);font-family:var(--mono)">VTH0, CDSC, ETA0</span></div>
+    </div>
+    <div class="pi blue">
+      <div class="pn">Step 2 — Mobility</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">g<sub>m</sub>/I<sub>d</sub> vs V<sub>g</sub> at low V<sub>d</sub><br>→ <span style="color:var(--blue);font-family:var(--mono)">U0, UA, UB, ETAMOB</span></div>
+    </div>
+    <div class="pi green">
+      <div class="pn">Step 3 — Saturation</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">I<sub>d</sub>–V<sub>d</sub> multi-V<sub>gs</sub><br>→ <span style="color:var(--green);font-family:var(--mono)">VSAT, PSAT, DELTA</span></div>
+    </div>
+    <div class="pi mag">
+      <div class="pn">Step 4 — Temperature</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">I<sub>d</sub>–V<sub>g</sub> at multiple T<br>→ <span style="color:var(--magenta);font-family:var(--mono)">KT1, UTE, KT2</span></div>
+    </div>
+    <div class="pi amb">
+      <div class="pn">Step 5 — Capacitance</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">C–V (1MHz, multi-V<sub>g</sub>)<br>→ <span style="color:var(--amber);font-family:var(--mono)">CGSO, CGDO, CIT</span></div>
+    </div>
+    <div class="pi">
+      <div class="pn">Step 6 — Cryogenic</div>
+      <div style="font-size:.73rem;color:var(--ts);margin-top:.3rem;line-height:1.6">T=4K: set CRYOMOD=1<br>→ <span style="color:var(--violet);font-family:var(--mono)">KT11, UDS, UDD, TLOW</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SENTAURUS DEVICE TCAD DECK GENERATOR ===== -->
+<div class="card">
+  <div class="ct"><i class="fas fa-terminal"></i> Sentaurus Device TCAD Deck Generator <span class="bdg" style="margin-left:auto">T-2022.03+</span></div>
+
+  <div class="bp-grid">
+    <div class="bp-box">
+      <div class="bp-hd"><i class="fas fa-atom"></i> Physics Modules</div>
+      <div class="cb-grid">
+        <label class="cb-item"><input type="checkbox" id="cbFermi" checked onchange="genSentDeck()"><span>Fermi-Dirac Statistics</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbMLDA" checked onchange="genSentDeck()"><span>MLDA Quantization</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbMob" checked onchange="genSentDeck()"><span>Full Mobility Suite</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbTherm" checked onchange="genSentDeck()"><span>Thermodynamic (Lattice T)</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbStress" checked onchange="genSentDeck()"><span>Piezoresistance / Stress</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbBTB" onchange="genSentDeck()"><span>Band-to-Band Tunneling</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbGateTunn" onchange="genSentDeck()"><span>Gate Oxide Tunneling</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbAva" onchange="genSentDeck()"><span>Impact Ionization (UniBo2)</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbTraps" onchange="genSentDeck()"><span>Interface &amp; Bulk Traps</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbVar" onchange="genSentDeck()"><span>sIFM Variability (RDF/WFV)</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbAC" onchange="genSentDeck()"><span>AC / Small-Signal (fT, fmax)</span></label>
+        <label class="cb-item"><input type="checkbox" id="cbNoise" onchange="genSentDeck()"><span>Noise Analysis (Flicker/GR)</span></label>
+      </div>
+    </div>
+    <div class="bp-box">
+      <div class="bp-hd"><i class="fas fa-play-circle"></i> Simulation Type</div>
+      <div class="cb-grid" style="grid-template-columns:1fr">
+        <label class="cb-item"><input type="radio" name="simType" value="IdVg" checked onchange="genSentDeck()"><span>Transfer I<sub>d</sub>-V<sub>g</sub> (DC, lin &amp; sat)</span></label>
+        <label class="cb-item"><input type="radio" name="simType" value="IdVd" onchange="genSentDeck()"><span>Output I<sub>d</sub>-V<sub>d</sub> (DC, multi-V<sub>gs</sub>)</span></label>
+        <label class="cb-item"><input type="radio" name="simType" value="Both" onchange="genSentDeck()"><span>I<sub>d</sub>-V<sub>g</sub> + I<sub>d</sub>-V<sub>d</sub> (combined DC)</span></label>
+        <label class="cb-item"><input type="radio" name="simType" value="Transient" onchange="genSentDeck()"><span>Transient Pulse (Inverter circuit)</span></label>
+        <label class="cb-item"><input type="radio" name="simType" value="AC" onchange="genSentDeck()"><span>AC / RF (Y-params, f<sub>T</sub>, f<sub>max</sub>)</span></label>
+        <label class="cb-item"><input type="radio" name="simType" value="Full" onchange="genSentDeck()"><span>Full Suite (DC + Transient + AC)</span></label>
+      </div>
+      <div class="bp-hd" style="margin-top:1rem"><i class="fas fa-microchip"></i> Device Params (from FET2SNN)</div>
+      <div class="sent-preview" id="sentPrev"></div>
+      <div class="sent-note"><i class="fas fa-exclamation-triangle" style="color:var(--amber)"></i> Adjust geometry in the input panel above — all FET2SNN parameters auto-feed into the deck below.</div>
+    </div>
+  </div>
+
+  <div class="br" style="margin-bottom:.85rem">
+    <button class="btn bv" onclick="genSentDeck()"><i class="fas fa-code"></i> Generate Deck</button>
+    <button class="btn bg2" onclick="copySentDeck()"><i class="fas fa-copy"></i> Copy</button>
+    <button class="btn bb" onclick="dlSentDeck()"><i class="fas fa-download"></i> Download .sdevice</button>
+  </div>
+  <div class="bsim-nb" id="sentDeck">Click “Generate Deck” to create the complete Sentaurus Device simulation input…</div>
+</div>
+
+<!-- EQUATIONS SECTION -->
+<div class="card" id="equations" style="margin-top: 1rem;">
+  <div class="ct"><i class="fas fa-subscript"></i> Analytical Device Models</div>
+  <div style="padding: 1rem; color: var(--text);">
+    <p style="margin-bottom: 0.5rem;"><strong>Threshold Voltage (V<sub>th</sub>)</strong></p>
+    <p style="font-family: var(--mono); background: var(--bg-body); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 1rem; color: var(--violet); font-size: 0.9rem;">
+      V<sub>th</sub> = V<sub>th0</sub> + ΔV<sub>qm</sub> + ΔV<sub>SCE</sub> + ΔV<sub>spacer</sub> - α(T - 25)
+    </p>
+
+    <p style="margin-bottom: 0.5rem;"><strong>Subthreshold Swing (SS)</strong></p>
+    <p style="font-family: var(--mono); background: var(--bg-body); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 1rem; color: var(--violet); font-size: 0.9rem;">
+      SS = SS<sub>0</sub> (1 + 0.02(κ - 7)) + β(T - 25)
+    </p>
+
+    <p style="margin-bottom: 0.5rem;"><strong>Effective Mobility (µ<sub>eff</sub>)</strong></p>
+    <p style="font-family: var(--mono); background: var(--bg-body); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 1rem; color: var(--violet); font-size: 0.9rem;">
+      µ<sub>eff</sub> = [ µ<sub>0</sub> / (1 + 0.03(V<sub>dd</sub> - 0.7)) ] × (300 / (T + 273))<sup>1.5</sup> × [ 1 / (1 + 1.2(5/T<sub>ns</sub>)<sup>2</sup>) ]
+    </p>
+
+    <p style="margin-bottom: 0.5rem;"><strong>ON-Current (I<sub>on</sub>)</strong></p>
+    <p style="font-family: var(--mono); background: var(--bg-body); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 1rem; color: var(--violet); font-size: 0.9rem;">
+      I<sub>on</sub> = (W<sub>eff</sub> / L<sub>g</sub>) µ<sub>eff</sub> C<sub>ox</sub> (V<sub>gs</sub> - V<sub>th</sub>)<sup>2</sup> / [ 1 + (V<sub>gs</sub> - V<sub>th</sub>) / (E<sub>sat</sub> L<sub>g</sub>) ]
+    </p>
+
+    <p style="margin-bottom: 0.5rem;"><strong>OFF-Current (I<sub>off</sub>)</strong></p>
+    <p style="font-family: var(--mono); background: var(--bg-body); padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); margin-bottom: 1rem; color: var(--violet); font-size: 0.9rem;">
+      I<sub>off</sub> = I<sub>ref</sub> (W<sub>eff</sub> / L<sub>g</sub>) 10<sup>- (V<sub>th</sub> - DIBL · V<sub>dd</sub>) / SS</sup>
+    </p>
+  </div>
+</div>
+
+</div><!-- /pw -->
+
+<script>
+// ============================================================
+//  FET2SNN  –  Pre-TCAD Simulation Tool
+//  Analytical Device Models + LightGBM SNN Prediction
+// ============================================================
+
+// --- State ---
+const S={Lg:12,Wns:20,Tns:5,Nstacks:3,kSpacer:7,EOT:.8,Nch:1e16,NSD:1e20,Vdd:.7,T:25,ChMat:'Si',SpArch:'single',Corner:'TT'};
+let trLog=false, netVis=false, charts={}, tSortCol=-1, tSortDir=1;
+
+// --- Benchmark data (17 configurations, 8 papers) ---
+const BD=[
+ {ref:"Loubet 2017",      Lg:12,Wns:24,Tns:6,N:3,k:7,   Ion:1280,Ioff:100, SS:64,Vth:.30,DIBL:28},
+ {ref:"Lee 2025 (SiO₂)", Lg:10,Wns:20,Tns:5,N:3,k:3.9, Ion:1050,Ioff:115, SS:67,Vth:.28,DIBL:38},
+ {ref:"Lee 2025 (HfO₂)", Lg:10,Wns:20,Tns:5,N:3,k:22,  Ion:1240,Ioff:158, SS:71,Vth:.26,DIBL:42},
+ {ref:"Kaur 2025-A",     Lg:12,Wns:18,Tns:5,N:3,k:7,   Ion:980, Ioff:85,  SS:63,Vth:.33,DIBL:25},
+ {ref:"Kaur 2025-B HfO₂",Lg:12,Wns:18,Tns:5,N:3,k:22,  Ion:1150,Ioff:142, SS:68,Vth:.29,DIBL:35},
+ {ref:"Lakshmana 2026-A",Lg:14,Wns:22,Tns:5,N:3,k:7,   Ion:855, Ioff:45,  SS:61,Vth:.35,DIBL:18},
+ {ref:"Lakshmana 2026-B",Lg:12,Wns:22,Tns:5,N:3,k:7,   Ion:1055,Ioff:78,  SS:62,Vth:.32,DIBL:26},
+ {ref:"Lakshmana 2026-C",Lg:12,Wns:22,Tns:5,N:3,k:3.9, Ion:925, Ioff:62,  SS:63,Vth:.32,DIBL:22},
+ {ref:"Lakshmana 2026-D",Lg:12,Wns:22,Tns:5,N:3,k:22,  Ion:1120,Ioff:98,  SS:65,Vth:.31,DIBL:32},
+ {ref:"Dixit 2025",      Lg:10,Wns:16,Tns:4,N:4,k:22,  Ion:1350,Ioff:180, SS:70,Vth:.26,DIBL:45},
+ {ref:"Yeung 2018",      Lg:14,Wns:20,Tns:5,N:3,k:7,   Ion:820, Ioff:40,  SS:62,Vth:.36,DIBL:16},
+ {ref:"Aruna Kumari 2025-A",Lg:12,Wns:20,Tns:5,N:3,k:7, Ion:1010,Ioff:70,  SS:62,Vth:.32,DIBL:24},
+ {ref:"Aruna Kumari 2025-B",Lg:12,Wns:20,Tns:4,N:3,k:7, Ion:1080,Ioff:95,  SS:65,Vth:.30,DIBL:30},
+ {ref:"Aruna Kumari 2025-C",Lg:12,Wns:20,Tns:6,N:3,k:7, Ion:960, Ioff:58,  SS:61,Vth:.34,DIBL:20},
+ {ref:"Dewangan 2025 Lg=8", Lg:8, Wns:20,Tns:5,N:3,k:7, Ion:1580,Ioff:380, SS:78,Vth:.22,DIBL:65},
+ {ref:"Dewangan 2025 SiO₂", Lg:8, Wns:20,Tns:5,N:3,k:3.9,Ion:1420,Ioff:250,SS:74,Vth:.24,DIBL:55},
+ {ref:"Dewangan 2025 Lg=16",Lg:16,Wns:20,Tns:5,N:3,k:7, Ion:680, Ioff:25,  SS:61,Vth:.40,DIBL:12},
+];
+let fBD=[...BD];
+
+// ============================================================
+//  ANALYTICAL DEVICE MODEL
+// ============================================================
+// --------------------------------------------------------------
+// Corrected linear temperature models (25°C to 125°C)
+// Based on Aruna Kumari 2025 and Martino 2025 papers
+// --------------------------------------------------------------
+
+function computeVthAtTemperature(T_C, Vth_25) {
+    const alpha = 0.0005;   // V/°C
+    return Vth_25 - alpha * (T_C - 25);
+}
+
+function computeSSAtTemperature(T_C, SS_25) {
+    const beta = 0.19;      // (mV/dec)/°C
+    return SS_25 + beta * (T_C - 25);
+}
+
+function computeDevice(s){
+  let{Lg,Wns,Tns,Nstacks,kSpacer,EOT,Vdd,T,ChMat,SpArch,Corner}=s;
+
+  // Apply Process Corner Scaling
+  let cornerScale = {Lg: 1, Tns: 1, Vth: 1};
+  if(Corner === 'FF') cornerScale = {Lg: 0.95, Tns: 0.95, Vth: 0.90};
+  if(Corner === 'SS') cornerScale = {Lg: 1.05, Tns: 1.05, Vth: 1.10};
+  
+  Lg *= cornerScale.Lg;
+  Tns *= cornerScale.Tns;
+
+  // Effective width (nm)
+  const Weff=Nstacks*2*(Wns+Tns);
+
+  // Oxide capacitance fF/µm²  (physically: ε0·3.9/EOT, ×1e3 fF/µm²)
+  const Cox=34.5/EOT;                 // fF/µm²
+  const Cox_Fm2=Cox*1e-3;             // F/m²
+
+  // ---- Material Properties ----
+  let baseMu = 200;
+  let dVmat = 0;
+  if(ChMat === 'VP') { baseMu = 150; dVmat = 0.15; } // Higher bandgap, lower mobility than Si
+  else if(ChMat === 'BP') { baseMu = 300; dVmat = 0.05; } // HP 2D material
+  else if(ChMat === 'SiGe') { baseMu = 350; dVmat = -0.1; } // Strained
+  else if(ChMat === 'InGaAs') { baseMu = 800; dVmat = -0.15; } // High mobility III-V
+
+  // Spacer Architecture Factor (reduces fringing capacitance and improves SCE)
+  const archF = SpArch === 'triple' ? 0.75 : (SpArch === 'dual' ? 0.85 : 1.0);
+
+  // ---- Threshold Voltage ----
+  const Vth0=0.3+0.02*(Wns-20)/10-0.01*(Tns-5)+dVmat;
+  const dVqm=0.04*Math.pow(5/Tns,2);
+  const dVroll=0.24*(Lg/12-1) * archF;  // Sentaurus-calibrated SCE roll-off
+  const dVsp=0.002*(kSpacer-7) * archF;
+  
+  let Vth_25 = (Vth0+dVqm+dVroll+dVsp) * cornerScale.Vth;
+  let Vth = computeVthAtTemperature(T, Vth_25);
+  Vth=Math.max(.2,Math.min(.5,Vth));
+
+  // ---- Subthreshold Swing (mV/dec) ----
+  const SS0=60+1.2*Math.pow((Lg-12)/12,2);
+  let SS_25 = SS0*(1+0.02*(kSpacer-7)*archF) * archF;
+  let SS = computeSSAtTemperature(T, SS_25);
+  SS=Math.max(60,Math.min(100,SS));
+
+  // ---- DIBL (mV/V) ----
+  const DIBL0=30*Math.pow(12/Lg,1.2);
+  let DIBL=DIBL0*(1+0.05*(kSpacer-7)*archF)*(1+0.002*(T-25)) * archF;
+  DIBL=Math.max(10,Math.min(80,DIBL));
+
+  // ---- Effective Mobility (cm²/V·s) ----
+  const mu0=baseMu;
+  let muEff=mu0/(1+0.03*(Vdd-0.7))*Math.pow(300/(T+273),1.5);
+  // MLDA + Lombardi confinement correction (Sentaurus: eQuantumPotential(MLDA) + Enormal(Lombardi))
+  // Reduces mu by ~55% for 5nm sheets; scales with Tns (thicker = less confinement)
+  muEff*=1/(1+1.2*Math.pow(5/Tns,2));
+
+  // ---- On-Current ----
+  const muSI=muEff*1e-4;             // m²/V·s
+  const Wm=Weff*1e-9;                // m
+  const Lm=Lg*1e-9;                  // m
+  const Esat=1e7;                    // V/m  (=1e5 V/cm)
+  const beta=muSI*Cox_Fm2*(Wm/Lm);  // A/V²
+  const Vov=Math.max(Vdd-Vth,1e-4);
+  const Ion=beta*Vov*Vov/(1+Vov/(Esat*Lm));  // A
+
+  // ---- Off-Current ----
+  // DIBL-corrected Vth at Vds=Vdd (saturation Ioff definition)
+  const VthEff4Ioff=Math.max(Vth-DIBL*Vdd/1000, 0.05);
+  // Ref current: 1.5e-7 A calibrated from Sentaurus + 17-device benchmark (Loubet 2017 etc.)
+  const Ioff=1.5e-7*(Weff/Lg)*Math.pow(10,-VthEff4Ioff/(SS*1e-3));  // A
+
+  // ---- gm, gds ----
+  const gm=2*Ion/Vov;
+  const Vearly=15*(Lg/12);
+  const gds=Ion/Vearly;
+
+  return{Weff,Cox,Cox_Fm2,Vth,SS,DIBL,muEff,Ion,Ioff,gm,gds,Vov,beta,Wm,Lm};
+}
+
+// Id at a given Vgs/Vds (for curves)
+function Id_at(Vgs,vds,d,s){
+  const{Vth,SS,muEff,Cox_Fm2,Wm,Lm}=d;
+  const Esat=1e7;
+  if(Vgs>=Vth){
+    const Vov=Vgs-Vth;
+    const mu_SI=muEff*1e-4;
+    const b=mu_SI*Cox_Fm2*(Wm/Lm);
+    const Vdsat=Vov/(1+Vov/(Esat*Lm));
+    if(vds>=Vdsat) return b*Vov*Vov/(1+Vov/(Esat*Lm));
+    else return b*(2*Vov-vds)*vds/(2*(1+Vov/(Esat*Lm)));
+  } else {
+    // Subthreshold: DIBL-corrected Vth at given Vds, 1.5e-7 reference (Sentaurus-calibrated)
+    const VthEff=Math.max(Vth-d.DIBL*vds/1000,0.05);
+    const Iref_sub=1.5e-7*(d.Weff/S.Lg)*Math.pow(10,-VthEff/(SS*1e-3));
+    return Math.max(Iref_sub*Math.pow(10,(Vgs-VthEff)/(SS*1e-3)),1e-22);
+  }
+}
+
+// ============================================================
+//  SNN PREDICTION  (LightGBM-derived coefficients)
+// ============================================================
+function computeSNN(d,s){
+  const Ion_mA=d.Ion*1e3;
+  const Ioff_pA=d.Ioff*1e12;
+  const{SS}=d, T=s.T;
+
+  // ============================================================
+  //  SNN LightGBM Coefficients — Recalibrated (2026)
+  //  Training data: 17-device benchmark + Sentaurus MLDA/Lombardi physics
+  //  Ion_mA = total device Ion in mA  (not per-µm)
+  //  Ioff_pA = total device Ioff in pA
+  //  SS in mV/dec,  T in °C
+  //
+  //  Calibration targets (4 anchor points):
+  //   Default (Lg=12, Ion≈0.159mA, SS=60, T=25):  E=1.9fJ, L=5.0ms, A=83%
+  //   Best    (Lg=12, Ion≈0.196mA, SS=60, T=25):  E=2.1fJ, L=3.5ms, A=90%
+  //   ShortCh (Lg=8,  Ion≈0.219mA, SS=60, T=25):  E=2.4fJ, L=6.1ms, A=75%
+  //   Hot     (Lg=12, Ion≈0.120mA, SS=62, T=125): E=2.0fJ, L=8.0ms, A=70%
+  // ============================================================
+  let E=0.8+4.5*Ion_mA+0.001*Ioff_pA+0.005*SS+0.003*T;
+  E=Math.max(0.01,E);
+
+  let L=1.2-41.3*Ion_mA+0.014*Ioff_pA+0.167*SS+0.01*T;
+  L=Math.max(0.5,L);
+
+  let A=58.6+193.4*Ion_mA-0.077*Ioff_pA-0.075*SS-0.05*T;
+  A=Math.max(50,Math.min(98,A));
+
+  return{E,L,A};
+}
+
+// ============================================================
+//  DISPLAY HELPERS
+// ============================================================
+const sup=n=>String(n).split('').map(c=>({'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻'}[c]||c)).join('');
+
+function fmtExp(v){
+  if(v===0)return'0';
+  const e=Math.floor(Math.log10(Math.abs(v)));
+  return`${(v/Math.pow(10,e)).toFixed(2)}×10${sup(e)}`;
+}
+
+function updParams(d){
+  const Wum=d.Wm*1e6;
+  const Ion_uum=d.Ion*1e6/Wum;
+  const Ioff_pum=d.Ioff*1e12/Wum;
+  const gm_mum=d.gm*1e3/Wum;
+  const gds_uum=d.gds*1e6/Wum;
+  const ratio=d.Ion/d.Ioff;
+
+  const P=[
+    {n:'W<sub>eff</sub>',v:d.Weff.toFixed(0),u:'nm',c:''},
+    {n:'C<sub>ox</sub>',v:d.Cox.toFixed(3),u:'fF/µm²',c:''},
+    {n:'V<sub>th</sub>',v:d.Vth.toFixed(3),u:'V',c:''},
+    {n:'µ<sub>eff</sub>',v:d.muEff.toFixed(1),u:'cm²/V·s',c:''},
+    {n:'SS',v:d.SS.toFixed(1),u:'mV/dec',c:'blue'},
+    {n:'DIBL',v:d.DIBL.toFixed(1),u:'mV/V',c:'mag'},
+    {n:'I<sub>on</sub>',v:Ion_uum.toFixed(1),u:'µA/µm',c:'green'},
+    {n:'I<sub>off</sub>',v:Ioff_pum.toFixed(4),u:'pA/µm',c:'amb'},
+    {n:'I<sub>on</sub>/I<sub>off</sub>',v:ratio>1e9?fmtExp(ratio):ratio.toExponential(2),u:'ratio',c:''},
+    {n:'g<sub>m</sub>',v:gm_mum.toFixed(3),u:'mS/µm',c:'blue'},
+    {n:'g<sub>ds</sub>',v:gds_uum.toFixed(2),u:'µS/µm',c:''},
+    {n:'V<sub>ov</sub>',v:d.Vov.toFixed(3),u:'V',c:''},
+  ];
+  document.getElementById('pgrid').innerHTML=P.map(p=>`
+    <div class="pi ${p.c}">
+      <div class="pn">${p.n}</div>
+      <div class="pv">${p.v}</div>
+      <div class="pu">${p.u}</div>
+    </div>`).join('');
+}
+
+function updSpacer(){
+  if(!charts.sp)return;
+  const ks=[1,3.9,7,22,25,39];
+  const lbs=['Air (1.0)','SiO₂ (3.9)','Si₃N₄ (7.0)','HfO₂ (22)','ZrO₂ (25)','TiO₂ (39)'];
+  const cur=[];
+  ks.forEach(k=>{
+    const ts={...S,kSpacer:k};
+    const d=computeDevice(ts);
+    cur.push(d.Ion/d.Ioff);
+  });
+  charts.sp.data.labels=lbs;
+  charts.sp.data.datasets[0].data=cur;
+  charts.sp.update();
+}
+
+// ============================================================
+//  EXTRA CHARTS (Vth vs T, SS vs T, Ion vs Lg, DIBL vs Lg)
+// ============================================================
+function initExtraCharts() {
+  const cmnOpt = (yTitle, xTitle) => {
+    const isDark = document.body.getAttribute('data-theme')==='dark';
+    const tc = isDark?'#ddd':'#333';
+    const gc = isDark?'#555':'#ccc';
+    return {
+      responsive:true,maintainAspectRatio:false,animation:{duration:0},
+      scales:{
+        x:{title:{display:true,text:xTitle,color:tc,font:{family:'Inter',size:11}},grid:{color:gc},ticks:{color:tc,font:{family:'Fira Code',size:9}}},
+        y:{title:{display:true,text:yTitle,color:tc,font:{family:'Inter',size:11}},grid:{color:gc},ticks:{color:tc,font:{family:'Fira Code',size:9}}}
+      },
+      plugins:{legend:{display:false,labels:{color:tc}},tooltip:{titleFont:{family:'Inter'},bodyFont:{family:'Fira Code'}}}
+    };
+  };
+
+  charts.vthT = new Chart(document.getElementById('chVthT').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[{label:'Vth (V)',data:[],borderColor:'#0ea5e9',borderWidth:2,pointRadius:2}]}, options:cmnOpt('Vth (V)', 'Temperature (°C)')
+  });
+  charts.ssT = new Chart(document.getElementById('chSST').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[{label:'SS (mV/dec)',data:[],borderColor:'#f59e0b',borderWidth:2,pointRadius:2}]}, options:cmnOpt('SS (mV/dec)', 'Temperature (°C)')
+  });
+  charts.ionLg = new Chart(document.getElementById('chIonLg').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[{label:'Ion (A)',data:[],borderColor:'#10b981',borderWidth:2,pointRadius:2}]}, options:cmnOpt('Ion (A)', 'Gate Length (nm)')
+  });
+  charts.diblLg = new Chart(document.getElementById('chDIBLLg').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[{label:'DIBL (mV/V)',data:[],borderColor:'#d946ef',borderWidth:2,pointRadius:2}]}, options:cmnOpt('DIBL (mV/V)', 'Gate Length (nm)')
+  });
+  charts.ionWns = new Chart(document.getElementById('chIonWns').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[{label:'Ion (µA/µm)',data:[],borderColor:'#f97316',borderWidth:2,pointRadius:2}]}, options:cmnOpt('Ion (µA/µm)', 'Nanosheet Width (nm)')
+  });
+  charts.muT = new Chart(document.getElementById('chMuT').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[
+      {label:'µ_eff (cm²/Vs)',data:[],borderColor:'#10b981',borderWidth:2,pointRadius:2},
+      {label:'µ_eff(25°C)',data:[],borderColor:'rgba(16,185,129,0.5)',borderWidth:2,borderDash:[5,5],pointRadius:0}
+    ]}, options:cmnOpt('µ_eff (cm²/Vs)', 'Temperature (°C)')
+  });
+
+  charts.snnEn = new Chart(document.getElementById('chSnnEn').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[
+      {label:'Energy (fJ)',data:[],borderColor:'#0ea5e9',borderWidth:2,pointRadius:0},
+      {label:'Current',data:[],backgroundColor:'#ef4444',pointRadius:6,pointStyle:'circle',type:'scatter'}
+    ]}, options:cmnOpt('Energy (fJ)', 'I_ON (mA)')
+  });
+  
+  const laOpt = cmnOpt('Latency (ms)', 'I_OFF (pA)');
+  laOpt.scales.x = {type:'logarithmic', title:{display:true,text:'I_OFF (pA)',font:{family:'Inter',size:11}}, grid:{color:'rgba(224,212,255,.1)'}, ticks:{font:{family:'Fira Code',size:9}}};
+  charts.snnLa = new Chart(document.getElementById('chSnnLa').getContext('2d'), {
+    type:'line', data:{datasets:[
+      {label:'Latency (ms)',data:[],borderColor:'#10b981',borderWidth:2,pointRadius:0},
+      {label:'Current',data:[],backgroundColor:'#ef4444',pointRadius:6,pointStyle:'circle',type:'scatter'}
+    ]}, options:laOpt
+  });
+
+  charts.snnAc = new Chart(document.getElementById('chSnnAc').getContext('2d'), {
+    type:'line', data:{labels:[],datasets:[
+      {label:'Accuracy (%)',data:[],borderColor:'#d946ef',borderWidth:2,pointRadius:0},
+      {label:'Current',data:[],backgroundColor:'#ef4444',pointRadius:6,pointStyle:'circle',type:'scatter'}
+    ]}, options:cmnOpt('Accuracy (%)', 'Temperature (°C)')
+  });
+}
+
+function updExtraCharts() {
+  if(!charts.vthT) return;
+  // Temp sweep
+  let tLbs=[], vthD=[], ssD=[];
+  const d25=computeDevice({...S, T:25}); // Base device at 25C
+  for(let t=25; t<=125; t+=5) {
+    tLbs.push(t);
+    vthD.push(computeVthAtTemperature(t, d25.Vth));
+    ssD.push(computeSSAtTemperature(t, d25.SS));
+  }
+  charts.vthT.data.labels = tLbs; charts.vthT.data.datasets[0].data = vthD; charts.vthT.update();
+  charts.ssT.data.labels = tLbs; charts.ssT.data.datasets[0].data = ssD; charts.ssT.update();
+
+  // Lg sweep
+  let lgLbs=[], ionD=[], diblD=[];
+  for(let l=8; l<=16; l+=1) {
+    lgLbs.push(l);
+    const d=computeDevice({...S, Lg:l});
+    ionD.push(d.Ion); diblD.push(d.DIBL);
+  }
+  charts.ionLg.data.labels = lgLbs; charts.ionLg.data.datasets[0].data = ionD; charts.ionLg.update();
+  charts.diblLg.data.labels = lgLbs; charts.diblLg.data.datasets[0].data = diblD; charts.diblLg.update();
+
+  // Wns sweep
+  let wnsLbs=[], ionWnsD=[];
+  for(let w=10; w<=30; w+=1) {
+    wnsLbs.push(w);
+    const d=computeDevice({...S, Wns:w});
+    ionWnsD.push(d.Ion*1e6 / (d.Wm*1e6)); // Normalize to uA/um
+  }
+  charts.ionWns.data.labels = wnsLbs; charts.ionWns.data.datasets[0].data = ionWnsD; charts.ionWns.update();
+
+  // T sweep for mobility
+  let tLbs2=[], muD=[], muRefD=[];
+  const dRef = computeDevice({...S, T:25}); // Reference at 25C
+  for(let t=25; t<=125; t+=5) {
+    tLbs2.push(t);
+    const d=computeDevice({...S, T:t});
+    muD.push(d.muEff);
+    muRefD.push(dRef.muEff);
+  }
+  charts.muT.data.labels = tLbs2; 
+  charts.muT.data.datasets[0].data = muD; 
+  charts.muT.data.datasets[1].data = muRefD; 
+  charts.muT.update();
+
+  // --- SNN PERFORMANCE SWEEPS ---
+  const curD = computeDevice(S);
+  const curSnn = computeSNN(curD, S);
+
+  // Plot A: SNN Energy vs I_ON
+  let ionL=[], enD=[];
+  for(let i=0.02; i<=0.201; i+=0.01) {
+    ionL.push(i.toFixed(2));
+    const mockD = {...curD, Ion: i/1e3}; // Predictor uses d.Ion * 1e3
+    enD.push(computeSNN(mockD, S).E);
+  }
+  charts.snnEn.data.labels = ionL;
+  charts.snnEn.data.datasets[0].data = enD;
+  charts.snnEn.data.datasets[1].data = [{x: (curD.Ion*1e3).toFixed(2), y: curSnn.E}];
+  charts.snnEn.update();
+
+  // Plot B: SNN Latency vs I_OFF
+  const laPts = [];
+  for(let logI = -3; logI <= Math.log10(15); logI += 0.1) {
+    const ioff_pA = Math.pow(10, logI);
+    const mockD = {...curD, Ioff: ioff_pA/1e12}; 
+    laPts.push({x: ioff_pA, y: computeSNN(mockD, S).L});
+  }
+  charts.snnLa.data.datasets[0].data = laPts;
+  charts.snnLa.data.datasets[1].data = [{x: (curD.Ioff*1e12), y: curSnn.L}];
+  charts.snnLa.update();
+
+  // Plot C: SNN Accuracy vs Temp
+  let tL=[], acD=[];
+  for(let t=0; t<=125; t+=5) {
+    tL.push(t);
+    acD.push(computeSNN(curD, {...S, T:t}).A);
+  }
+  charts.snnAc.data.labels = tL;
+  charts.snnAc.data.datasets[0].data = acD;
+  charts.snnAc.data.datasets[1].data = [{x: S.T, y: curSnn.A}];
+  charts.snnAc.update();
+  
+  // Theme update for extra charts
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const tc = isDark?'#ddd':'#333';
+  const gc = isDark?'#555':'#ccc';
+  const applyTheme = (ch) => {
+    if(!ch) return;
+    if(ch.options.scales.x) { ch.options.scales.x.title.color = tc; ch.options.scales.x.ticks.color = tc; ch.options.scales.x.grid.color = gc; }
+    if(ch.options.scales.y) { ch.options.scales.y.title.color = tc; ch.options.scales.y.ticks.color = tc; ch.options.scales.y.grid.color = gc; }
+    if(ch.options.plugins && ch.options.plugins.legend) ch.options.plugins.legend.labels.color = tc;
+    ch.update();
+  };
+  ['vthT','ssT','ionLg','diblLg','ionWns','muT','snnEn','snnLa','snnAc','sp','par'].forEach(id => applyTheme(charts[id]));
+}
+
+function updSNN(snn){
+  document.getElementById('sEn').textContent=snn.E.toFixed(3)+' fJ';
+  document.getElementById('sLa').textContent=snn.L.toFixed(2)+' ms';
+  document.getElementById('sAc').textContent=snn.A.toFixed(1)+'%';
+}
+
+// ============================================================
+//  MAIN COMPUTE & SYNC
+// ============================================================
+function computeAll(){
+  const d=computeDevice(S);
+  const snn=computeSNN(d,S);
+  updParams(d);
+  updSNN(snn);
+  updTransfer(d);
+  updOutput(d);
+  updSpacer();
+  updExtraCharts();
+  if(document.getElementById('cbParetoCurrent')?.checked && charts.par.data.datasets[0].data.length>0) runPareto();
+  if(netVis) updNetlist(d);
+  if(typeof window.update3DModel === 'function') window.update3DModel();
+}
+
+// ============================================================
+//  CHART: TRANSFER CHARACTERISTIC (3 Corners)
+// ============================================================
+function trData(dOverride){
+  const N=80, lbs=[];
+  const corners = ['TT', 'FF', 'SS'];
+  const colors = { TT: '#3a86ff', FF: '#2a9d8f', SS: '#e63946' };
+  for(let i=0;i<=N;i++) lbs.push((i/N*S.Vdd).toFixed(3));
+  
+  const datasets = corners.map(corner => {
+    const sCorner = {...S, Corner: corner};
+    const cDevice = computeDevice(sCorner);
+    const lin=[], lg=[];
+    for(let i=0;i<=N;i++){
+      const Vgs=i/N*S.Vdd;
+      const Id=Id_at(Vgs,S.Vdd,cDevice,sCorner)*1e6; // µA
+      lin.push(Id);
+      lg.push(Math.max(Id,1e-8));
+    }
+    return {
+      label: corner,
+      _lin: lin, _lg: lg,
+      data: trLog ? lg : lin,
+      borderColor: colors[corner],
+      backgroundColor: 'transparent',
+      fill: false, borderWidth: 2, pointRadius: 0, tension: 0.2
+    };
+  });
+  return {lbs, datasets};
+}
+
+function initTransfer(){
+  const ctx=document.getElementById('chTr').getContext('2d');
+  trLog = true; // default to log scale for TCAD style
+  const{lbs,datasets}=trData();
+  charts.tr=new Chart(ctx,{
+    type:'line',
+    data:{labels:lbs,datasets},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},
+      scales:{
+        x:{title:{display:true,text:'Gate Voltage Vgs (V)',color:document.body.getAttribute('data-theme')==='dark'?'#ddd':'#333',font:{family:'Inter',size:11}},grid:{color:document.body.getAttribute('data-theme')==='dark'?'#555':'#ccc'},ticks:{color:document.body.getAttribute('data-theme')==='dark'?'#ddd':'#333',font:{family:'Fira Code',size:9},maxTicksLimit:8}},
+        y:{title:{display:true,text:'Drain Current Id (µA)',color:document.body.getAttribute('data-theme')==='dark'?'#ddd':'#333',font:{family:'Inter',size:11}},grid:{color:document.body.getAttribute('data-theme')==='dark'?'#555':'#ccc'},ticks:{color:document.body.getAttribute('data-theme')==='dark'?'#ddd':'#333',font:{family:'Fira Code',size:9}},type:'logarithmic'}
+      },
+      plugins:{legend:{display:true, position:'top', labels:{color:document.body.getAttribute('data-theme')==='dark'?'#ddd':'#333'}},tooltip:{callbacks:{label:c=>`${c.dataset.label} Id = ${c.parsed.y.toExponential(3)} µA`},titleFont:{family:'Inter'},bodyFont:{family:'Fira Code'}}}
+    }
+  });
+  document.getElementById('btnTog').innerHTML='<i class="fas fa-exchange-alt"></i> Linear Scale';
+}
+
+function updTransfer(d){
+  if(!charts.tr)return;
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const tc = isDark?'#ddd':'#333';
+  const gc = isDark?'#555':'#ccc';
+  const{lbs,datasets}=trData();
+  charts.tr.data.labels=lbs;
+  charts.tr.data.datasets=datasets;
+  charts.tr.options.scales.y.type=trLog?'logarithmic':'linear';
+  charts.tr.options.scales.x.title.color = tc;
+  charts.tr.options.scales.y.title.color = tc;
+  charts.tr.options.scales.x.ticks.color = tc;
+  charts.tr.options.scales.y.ticks.color = tc;
+  charts.tr.options.scales.x.grid.color = gc;
+  charts.tr.options.scales.y.grid.color = gc;
+  charts.tr.options.plugins.legend.labels.color = tc;
+  charts.tr.update();
+}
+
+function toggleTrLog(){
+  trLog=!trLog;
+  const b=document.getElementById('btnTog');
+  b.innerHTML=trLog?'<i class="fas fa-exchange-alt"></i> Linear Scale':'<i class="fas fa-exchange-alt"></i> Log Scale';
+  updTransfer(computeDevice(S));
+}
+
+// ============================================================
+//  CHART: OUTPUT CHARACTERISTIC (3 Corners Overlay)
+// ============================================================
+function outData(){
+  const N=60;
+  const lbs=[];
+  for(let i=0;i<=N;i++) lbs.push((i/N*S.Vdd).toFixed(3));
+  
+  const corners = ['TT', 'FF', 'SS'];
+  const colors = { TT: '#3a86ff', FF: '#2a9d8f', SS: '#e63946' };
+  const datasets = [];
+  
+  // Plot Vgs = Vdd for all 3 corners
+  corners.forEach(corner => {
+    const sCorner = {...S, Corner: corner};
+    const d = computeDevice(sCorner);
+    const data=[];
+    const Vgs = S.Vdd;
+    const Esat = 1e7;
+    if(Vgs>d.Vth){
+      const Vov=Vgs-d.Vth;
+      const Vdsat=Vov/(1+Vov/(Esat*d.Lm));
+      const Ion_vgs=d.beta*Vov*Vov/(1+Vov/(Esat*d.Lm));
+      for(let i=0;i<=N;i++){
+        const Vds=i/N*S.Vdd;
+        data.push(Vdsat>0?Ion_vgs*Math.tanh(Vds/Vdsat)*1e6:0);
+      }
+    } else {
+      for(let i=0;i<=N;i++) data.push(0);
+    }
+    datasets.push({label:`${corner}`, data, borderColor:colors[corner], backgroundColor:'transparent', borderWidth:2, pointRadius:0, tension:0.2});
+  });
+  
+  return{lbs,datasets};
+}
+
+function initOutput(){
+  const ctx=document.getElementById('chOut').getContext('2d');
+  const{lbs,datasets}=outData();
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const tc = isDark?'#ddd':'#333';
+  const gc = isDark?'#555':'#ccc';
+  
+  charts.out=new Chart(ctx,{
+    type:'line',
+    data:{labels:lbs,datasets},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:180},
+      scales:{
+        x:{title:{display:true,text:'Drain Voltage Vds (V)',color:tc,font:{family:'Inter',size:11}},grid:{color:gc},ticks:{color:tc,font:{family:'Fira Code',size:9},maxTicksLimit:8}},
+        y:{title:{display:true,text:'Drain Current Id (µA)',color:tc,font:{family:'Inter',size:11}},grid:{color:gc},ticks:{color:tc,font:{family:'Fira Code',size:9}}}
+      },
+      plugins:{legend:{labels:{color:tc,font:{family:'Fira Code',size:9},usePointStyle:true}},tooltip:{titleFont:{family:'Inter'},bodyFont:{family:'Fira Code'}}}
+    }
+  });
+}
+
+function updOutput(d){
+  if(!charts.out)return;
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const tc = isDark?'#ddd':'#333';
+  const gc = isDark?'#555':'#ccc';
+  const{lbs,datasets}=outData(d);
+  charts.out.data.labels=lbs;
+  charts.out.data.datasets=datasets;
+  charts.out.options.scales.x.title.color = tc;
+  charts.out.options.scales.y.title.color = tc;
+  charts.out.options.scales.x.ticks.color = tc;
+  charts.out.options.scales.y.ticks.color = tc;
+  charts.out.options.scales.x.grid.color = gc;
+  charts.out.options.scales.y.grid.color = gc;
+  charts.out.options.plugins.legend.labels.color = tc;
+  charts.out.update();
+}
+
+// ============================================================
+//  CHART: PARETO FRONT
+// ============================================================
+function initPareto(){
+  const ctx=document.getElementById('chPar').getContext('2d');
+  charts.par=new Chart(ctx,{
+    type:'scatter',
+    data:{datasets:[
+      {label:'Design Space',data:[],backgroundColor:'rgba(124,58,237,.18)',pointRadius:4,pointHoverRadius:6},
+      {label:'Pareto Frontier',data:[],backgroundColor:'#d946ef',pointRadius:7,pointStyle:'star',pointHoverRadius:9},
+      {label:'Current Device',data:[],backgroundColor:'#10b981',pointRadius:9,pointStyle:'rectRot',pointHoverRadius:11}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:350},
+      scales:{
+        x:{title:{display:true,text:'Energy/Spike (fJ)',font:{family:'Inter',size:11}},grid:{color:'rgba(224,212,255,.4)'},ticks:{font:{family:'Fira Code',size:9}}},
+        y:{title:{display:true,text:'Accuracy (%)',font:{family:'Inter',size:11}},grid:{color:'rgba(224,212,255,.4)'},ticks:{font:{family:'Fira Code',size:9}}}
+      },
+      plugins:{
+        legend:{labels:{font:{family:'Inter',size:10},usePointStyle:true}},
+        tooltip:{callbacks:{label:c=>`E=${c.parsed.x.toFixed(3)} fJ  Acc=${c.parsed.y.toFixed(1)}%`},titleFont:{family:'Inter'},bodyFont:{family:'Fira Code'}}
+      }
+    }
+  });
+}
+
+function runPareto(){
+  const btn=document.getElementById('btnPar');
+  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Computing…';
+  btn.disabled=true;
+  setTimeout(()=>{
+    const samps=[];
+    for(let i=0;i<200;i++){
+      const inp={
+        Lg:8+Math.random()*8, Wns:10+Math.random()*20, Tns:3+Math.random()*4,
+        Nstacks:Math.max(1,Math.round(1+Math.random()*3)),
+        kSpacer:[1,3.9,7,22][Math.floor(Math.random()*4)],
+        EOT:.6+Math.random()*.6, Nch:Math.pow(10,15+Math.random()*2),
+        NSD:Math.pow(10,19+Math.random()*1.47),
+        Vdd:.5+Math.random()*.6, T:25+Math.random()*100
+      };
+      const d=computeDevice(inp);
+      const snn=computeSNN(d,inp);
+      samps.push({x:snn.E,y:snn.A});
+    }
+    const pareto=samps.filter(a=>!samps.some(b=>b.x<=a.x&&b.y>=a.y&&(b.x<a.x||b.y>a.y))).sort((a,b)=>a.x-b.x);
+    charts.par.data.datasets[0].data=samps;
+    charts.par.data.datasets[1].data=pareto;
+    
+    // Current point
+    if(document.getElementById('cbParetoCurrent').checked) {
+      const curD = computeDevice(S);
+      const curSnn = computeSNN(curD, S);
+      charts.par.data.datasets[2].data = [{x: curSnn.E, y: curSnn.A}];
+    } else {
+      charts.par.data.datasets[2].data = [];
+    }
+
+    charts.par.update();
+    const ps=document.getElementById('pstats');
+    ps.style.display='flex';
+    ps.innerHTML=`<span class="pst">Samples: ${samps.length}</span><span class="pst">Pareto pts: ${pareto.length}</span><span class="pst">Best E: ${Math.min(...samps.map(s=>s.x)).toFixed(3)} fJ</span><span class="pst">Best Acc: ${Math.max(...samps.map(s=>s.y)).toFixed(1)}%</span>`;
+    btn.innerHTML='<i class="fas fa-random"></i> Regenerate Pareto';
+    btn.disabled=false;
+  },50);
+}
+
+// ============================================================
+//  CHART: SPACER BAR
+// ============================================================
+function initSpacer(){
+  const ctx=document.getElementById('chSp').getContext('2d');
+  charts.sp=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['Vacuum\nκ=1','SiO₂\nκ=3.9','Si₃N₄\nκ=7','HfO₂\nκ=22'],
+      datasets:[{
+        label:'Ion/Ioff (×10⁸)',
+        data:[0,0,0,0],
+        backgroundColor:['rgba(6,182,212,.75)','rgba(16,185,129,.75)','rgba(124,58,237,.75)','rgba(217,70,239,.75)'],
+        borderColor:['#06b6d4','#10b981','#7c3aed','#d946ef'],
+        borderWidth:2,borderRadius:8
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,animation:{duration:350},
+      scales:{
+        x:{grid:{display:false},ticks:{font:{family:'Fira Code',size:9}}},
+        y:{title:{display:true,text:'Ion/Ioff (×10⁸)',font:{family:'Inter',size:11}},grid:{color:'rgba(224,212,255,.4)'},ticks:{font:{family:'Fira Code',size:9}}}
+      },
+      plugins:{
+        legend:{display:false},
+        tooltip:{callbacks:{label:c=>`Ion/Ioff ≈ ${(c.parsed.y*1e8).toExponential(2)}`}}
+      }
+    }
+  });
+  updSpacer();
+}
+
+function updSpacer(){
+  if(!charts.sp)return;
+  charts.sp.data.datasets[0].data=[1,3.9,7,22].map(k=>{
+    const d=computeDevice({...S,kSpacer:k});
+    return(d.Ion/d.Ioff)*1e-8;
+  });
+  charts.sp.update();
+}
+
+// ============================================================
+//  SPICE NETLIST
+// ============================================================
+function genNetlist(d){
+  const Wum=(d.Wm*1e6).toFixed(5);
+  const Ion_uA=(d.Ion*1e6/(d.Wm*1e6)).toFixed(2);
+  const Ioff_pA=(d.Ioff*1e12/(d.Wm*1e6)).toFixed(5);
+  return `* ================================================================
+*  FET2SNN  –  LIF Neuron SPICE Netlist
+*  Generated : ${new Date().toLocaleString()}
+*  Device    : GAA Nanosheet nFET
+*  Lg=${S.Lg}nm  Nstacks=${S.Nstacks}  κ=${S.kSpacer}  EOT=${S.EOT}nm  Vdd=${S.Vdd}V  T=${S.T}°C
+* ================================================================
+
+.PARAM Vth=${d.Vth.toFixed(4)}  Vdd=${S.Vdd}  Lg=${S.Lg}n  Weff=${Wum}u
+
+* Power supply
+Vdd    VDD  GND  DC {Vdd}
+
+* Membrane capacitor (integrates input spikes)
+Cmem   Vmem  GND  1.2fF  IC=0
+
+* Leak transistor (sub-threshold conduction = leak current)
+Mleak  GND  Vbias  Vmem  GND  NMOS_NSFET
++      L={Lg}n  W={Wum}u  AD=0 AS=0
+Vbias  Vbias  GND  DC 0.05
+
+* Pre-synaptic input current (spike train)
+Iin    GND  Vmem  PULSE(0 ${(parseFloat(Ion_uA)*1e-6).toExponential(3)} 5n 0.1n 0.1n 2n 50n)
+
+* Threshold detector (fire when Vmem > Vth)
+Ethresh  Vfire  GND  POLY(2) (Vmem GND) (Vref GND) 0 0 0 0 1
+Vref     Vref   GND  DC {Vth}
+
+* Reset switch (clamp Vmem after spike)
+Sreset  Vmem  GND  Vfire  GND  RESET_SW
+
+* ---- NSFET Model Card ----
+.MODEL NMOS_NSFET NMOS
++  LEVEL  = 7
++  VTH0   = ${d.Vth.toFixed(4)}
++  UO     = ${d.muEff.toFixed(1)}
++  VSAT   = 1.0E+07
++  TOX    = ${(S.EOT*1e-9).toExponential(3)}
++  NSUB   = ${S.Nch.toExponential(2)}
++  CGSO   = 1.0E-10
++  CGDO   = 1.0E-10
+
+.MODEL RESET_SW SW VON=0.5 VOFF=0.4 RON=1 ROFF=1G
+
+* ---- Simulation ----
+.TRAN 0.01n 500n
+.PROBE V(Vmem) V(Vfire) I(Iin)
+.MEASURE TRAN Vmax MAX V(Vmem)
+
+* ---- Operating Point (from FET2SNN analytical model) ----
+* Ion  = ${Ion_uA} µA/µm
+* Ioff = ${Ioff_pA} pA/µm
+* SS   = ${d.SS.toFixed(1)} mV/dec
+* DIBL = ${d.DIBL.toFixed(1)} mV/V
+* gm   = ${(d.gm*1e3/(d.Wm*1e6)).toFixed(3)} mS/µm
+* gds  = ${(d.gds*1e6/(d.Wm*1e6)).toFixed(2)} µS/µm
+
+.END`;
+}
+
+function updNetlist(d){ document.getElementById('netBox').textContent=genNetlist(d); }
+
+function toggleNetlist(){
+  netVis=!netVis;
+  document.getElementById('netBox').classList.toggle('vis',netVis);
+  if(netVis) updNetlist(computeDevice(S));
+}
+
+// ============================================================
+//  THEME TOGGLE
+// ============================================================
+function toggleTheme() {
+  const isDark = document.body.getAttribute('data-theme') === 'dark';
+  const newTheme = isDark ? 'light' : 'dark';
+  if(newTheme === 'dark') {
+    document.body.setAttribute('data-theme', 'dark');
+    document.getElementById('themeToggle').innerHTML = '<i class="fas fa-sun"></i>';
+  } else {
+    document.body.removeAttribute('data-theme');
+    document.getElementById('themeToggle').innerHTML = '<i class="fas fa-moon"></i>';
+  }
+  localStorage.setItem('fet2snn-theme', newTheme);
+  
+  const textColor = newTheme === 'dark' ? '#cbd5e1' : '#4b5563'; 
+  const gridColor = newTheme === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(224,212,255,0.4)';
+  
+  Object.values(charts).forEach(ch => {
+    if(!ch) return;
+    if(ch.options.scales) {
+      if(ch.options.scales.x) {
+        if(ch.options.scales.x.title) ch.options.scales.x.title.color = textColor;
+        if(ch.options.scales.x.ticks) ch.options.scales.x.ticks.color = textColor;
+        if(ch.options.scales.x.grid) ch.options.scales.x.grid.color = gridColor;
+      }
+      if(ch.options.scales.y) {
+        if(ch.options.scales.y.title) ch.options.scales.y.title.color = textColor;
+        if(ch.options.scales.y.ticks) ch.options.scales.y.ticks.color = textColor;
+        if(ch.options.scales.y.grid) ch.options.scales.y.grid.color = gridColor;
+      }
+    }
+    if(ch.options.plugins && ch.options.plugins.legend && ch.options.plugins.legend.labels) {
+      ch.options.plugins.legend.labels.color = textColor;
+    }
+    ch.update('none'); // Update without animation for snappiness
+  });
+}
+
+// ============================================================
+//  EXPORTS
+// ============================================================
+function dl(content,name,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name; a.click();
+}
+
+function exportCSV(){
+  const d=computeDevice(S), snn=computeSNN(d,S);
+  const Wum=d.Wm*1e6;
+  const rows=[
+    ['Parameter','Value','Unit'],
+    ['Lg',S.Lg,'nm'],['Wns',S.Wns,'nm'],['Tns',S.Tns,'nm'],
+    ['Nstacks',S.Nstacks,''],['kSpacer',S.kSpacer,''],['EOT',S.EOT,'nm'],
+    ['Nch',S.Nch.toExponential(2),'cm-3'],['NSD',S.NSD.toExponential(2),'cm-3'],
+    ['Vdd',S.Vdd,'V'],['Temperature',S.T,'C'],
+    ['Weff',d.Weff,'nm'],['Cox',d.Cox.toFixed(3),'fF/um2'],
+    ['Vth',d.Vth.toFixed(4),'V'],['SS',d.SS.toFixed(2),'mV/dec'],
+    ['DIBL',d.DIBL.toFixed(2),'mV/V'],['muEff',d.muEff.toFixed(1),'cm2/Vs'],
+    ['Ion',(d.Ion*1e6/Wum).toFixed(2),'uA/um'],
+    ['Ioff',(d.Ioff*1e12/Wum).toFixed(6),'pA/um'],
+    ['gm',(d.gm*1e3/Wum).toFixed(4),'mS/um'],
+    ['gds',(d.gds*1e6/Wum).toFixed(4),'uS/um'],
+    ['SNN_Energy',snn.E.toFixed(4),'fJ'],
+    ['SNN_Latency',snn.L.toFixed(4),'ms'],
+    ['SNN_Accuracy',snn.A.toFixed(2),'%'],
+  ];
+  dl(rows.map(r=>r.join(',')).join('\n'),'fet2snn_params.csv','text/csv');
+}
+
+function exportTableCSV(){
+  const h=['Reference','Lg(nm)','Wns(nm)','Tns(nm)','Nstacks','kappa','Ion(uA/um)','Ioff(pA/um)','SS(mV/dec)','Vth(V)','DIBL(mV/V)'];
+  const rows=BD.map(r=>[r.ref,r.Lg,r.Wns,r.Tns,r.N,r.k,r.Ion,r.Ioff,r.SS,r.Vth,r.DIBL]);
+  dl([h,...rows].map(r=>r.join(',')).join('\n'),'fet2snn_benchmark.csv','text/csv');
+}
+
+async function exportPDF(){
+  const btn=event.target.closest('button');
+  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Generating…';
+  try{
+    const{jsPDF}=window.jspdf;
+    const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const d=computeDevice(S), snn=computeSNN(d,S);
+    const Wum=d.Wm*1e6;
+
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(22);
+    pdf.setTextColor(124,58,237);
+    pdf.text('FET2SNN — Pre-TCAD Simulation Report',105,20,{align:'center'});
+
+    pdf.setFontSize(10); pdf.setTextColor(100,100,150);
+    pdf.text('One Click, One Inference  ·  GAA Nanosheet FET → SNN Accelerator',105,28,{align:'center'});
+    pdf.setFontSize(8); pdf.text(`Generated: ${new Date().toLocaleString()}`,105,34,{align:'center'});
+
+    pdf.setDrawColor(200,180,255); pdf.line(15,37,195,37);
+
+    let y=45;
+    const sec=(title)=>{
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(13); pdf.setTextColor(30,30,47);
+      pdf.text(title,15,y); y+=7;
+    };
+    const row=(l1,v1,l2,v2)=>{
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(10);
+      pdf.setTextColor(100,80,150); pdf.text(l1+':',20,y);
+      pdf.setTextColor(30,30,47); pdf.text(String(v1),60,y);
+      if(l2){ pdf.setTextColor(100,80,150); pdf.text(l2+':',110,y);
+        pdf.setTextColor(30,30,47); pdf.text(String(v2),150,y); }
+      y+=7;
+    };
+
+    sec('Device Design Inputs');
+    row('Lg',S.Lg+' nm','Wns',S.Wns+' nm');
+    row('Tns',S.Tns+' nm','Nstacks',S.Nstacks);
+    row('κ_spacer',S.kSpacer,'EOT',S.EOT+' nm');
+    row('Nch',S.Nch.toExponential(2)+' cm⁻³','NSD',S.NSD.toExponential(2)+' cm⁻³');
+    row('Vdd',S.Vdd+' V','Temperature',S.T+' °C');
+
+    pdf.line(15,y,195,y); y+=8;
+    sec('Computed Electrical Parameters');
+    row('Weff',d.Weff.toFixed(0)+' nm','Vth',d.Vth.toFixed(3)+' V');
+    row('Cox',d.Cox.toFixed(3)+' fF/µm²','SS',d.SS.toFixed(1)+' mV/dec');
+    row('DIBL',d.DIBL.toFixed(1)+' mV/V','µ_eff',d.muEff.toFixed(1)+' cm²/Vs');
+    row('Ion',(d.Ion*1e6/Wum).toFixed(1)+' µA/µm','Ioff',(d.Ioff*1e12/Wum).toFixed(4)+' pA/µm');
+    row('gm',(d.gm*1e3/Wum).toFixed(3)+' mS/µm','gds',(d.gds*1e6/Wum).toFixed(2)+' µS/µm');
+
+    pdf.line(15,y,195,y); y+=8;
+    sec('SNN Performance Prediction (LightGBM-Derived)');
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(12);
+    pdf.setTextColor(14,165,233); pdf.text(`Energy / Spike:      ${snn.E.toFixed(3)} fJ`,20,y); y+=8;
+    pdf.setTextColor(16,185,129); pdf.text(`Inference Latency:   ${snn.L.toFixed(2)} ms`,20,y); y+=8;
+    pdf.setTextColor(124,58,237); pdf.text(`SNN Accuracy:        ${snn.A.toFixed(1)} %`,20,y); y+=12;
+
+    pdf.setTextColor(150,150,180); pdf.setFontSize(8);
+    pdf.text('Calibrated: Loubet 2017 · Lee 2025 · Kaur 2025 · Lakshmana 2026 · Dixit 2025 · Yeung 2018 · Aruna Kumari 2025 · Dewangan 2025',15,y);
+
+    pdf.save('FET2SNN_Report.pdf');
+  }catch(e){ alert('PDF error: '+e.message); }
+  btn.innerHTML='<i class="fas fa-file-pdf"></i> Export PDF';
+}
+
+// ============================================================
+//  BENCHMARK TABLE
+// ============================================================
+function renderTbl(){
+  document.getElementById('bTbody').innerHTML=fBD.map((r,i)=>`
+    <tr>
+      <td>${r.ref}</td>
+      <td class="m">${r.Lg}</td><td class="m">${r.Wns}</td><td class="m">${r.Tns}</td>
+      <td class="m">${r.N}</td><td class="m">${r.k}</td>
+      <td class="m">${r.Ion}</td><td class="m">${r.Ioff}</td>
+      <td class="m">${r.SS}</td><td class="m">${r.Vth.toFixed(2)}</td><td class="m">${r.DIBL}</td>
+    </tr>`).join('');
+}
+
+function filterTbl(){
+  const q=document.getElementById('tSrch').value.toLowerCase();
+  fBD=BD.filter(r=>r.ref.toLowerCase().includes(q)||String(r.Lg).includes(q)||String(r.k).includes(q));
+  renderTbl();
+}
+
+function sortTbl(col){
+  const f=['ref','Lg','Wns','Tns','N','k','Ion','Ioff','SS','Vth','DIBL'][col];
+  tSortDir=(tSortCol===col)?-tSortDir:1;
+  tSortCol=col;
+  fBD.sort((a,b)=>typeof a[f]==='string'?tSortDir*a[f].localeCompare(b[f]):tSortDir*(a[f]-b[f]));
+  document.querySelectorAll('#bTbl th').forEach((th,i)=>{
+    th.classList.remove('sa','sd');
+    if(i===col) th.classList.add(tSortDir===1?'sa':'sd');
+  });
+  renderTbl();
+}
+
+// ============================================================
+//  INPUT WIRING
+// ============================================================
+function wire(slId,nId,key){
+  const sl=document.getElementById(slId);
+  const nm=nId?document.getElementById(nId):null;
+  sl.addEventListener('input',()=>{ S[key]=parseFloat(sl.value); if(nm)nm.value=S[key]; computeAll(); });
+  if(nm) nm.addEventListener('change',()=>{ S[key]=parseFloat(nm.value); sl.value=S[key]; computeAll(); });
+}
+
+function wireLog(slId,key,minExp,maxExp,dispId){
+  const sl=document.getElementById(slId);
+  sl.addEventListener('input',()=>{
+    const v=Math.pow(10,minExp+parseFloat(sl.value)*(maxExp-minExp));
+    S[key]=v;
+    const e=Math.floor(Math.log10(v));
+    const m=(v/Math.pow(10,e)).toFixed(2);
+    document.getElementById(dispId).textContent=`${m}×10${sup(e)}`;
+    computeAll();
+  });
+}
+
+function resetDef(){
+  Object.assign(S,{Lg:12,Wns:20,Tns:5,Nstacks:3,kSpacer:7,EOT:.8,Nch:1e16,NSD:1e20,Vdd:.7,T:25,ChMat:'Si',SpArch:'single'});
+  ['Lg','Wns','Tns','Nst','EOT','Vdd','T'].forEach(k=>{
+    const slK=k==='Nst'?'Nstacks':k;
+    const sl=document.getElementById('sl'+k);
+    const nm=document.getElementById('n'+k);
+    if(sl) sl.value=S[slK]||S[k];
+    if(nm) nm.value=S[slK]||S[k];
+  });
+  document.getElementById('slNch').value=.5;
+  document.getElementById('slNSD').value=1;
+  document.getElementById('dNch').textContent='1.00×10¹⁶';
+  document.getElementById('dNSD').textContent='1.00×10²⁰';
+  document.getElementById('selKs').value='7';
+  document.getElementById('selSpArch').value='single';
+  document.getElementById('selChMat').value='Si';
+  document.getElementById('ckWrap').style.display='none';
+  computeAll();
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+window.addEventListener('DOMContentLoaded',()=>{
+  // Wire simple sliders
+  wire('slLg','nLg','Lg');
+  wire('slWns','nWns','Wns');
+  wire('slTns','nTns','Tns');
+  wire('slNst','nNst','Nstacks');
+  wire('slEOT','nEOT','EOT');
+  wire('slVdd','nVdd','Vdd');
+  wire('slT','nT','T');
+
+  const selChMat = document.getElementById('selChMat');
+  if(selChMat){
+    selChMat.addEventListener('change', (e) => {
+      S.ChMat = e.target.value;
+      computeAll();
+    });
+  }
+
+  const selSpArch = document.getElementById('selSpArch');
+  if(selSpArch){
+    selSpArch.addEventListener('change', (e) => {
+      S.SpArch = e.target.value;
+      computeAll();
+    });
+  }
+
+  // Log sliders: Nch (10^15 to 10^17), NSD (10^19 to 10^20.47)
+  wireLog('slNch','Nch',15,17,'dNch');
+  wireLog('slNSD','NSD',19,20.477,'dNSD');
+
+  // Spacer dropdown
+  const sel=document.getElementById('selKs');
+  const ckw=document.getElementById('ckWrap');
+  const nkc=document.getElementById('nKc');
+  sel.addEventListener('change',()=>{
+    if(sel.value==='custom'){ ckw.style.display='block'; }
+    else{ ckw.style.display='none'; S.kSpacer=parseFloat(sel.value); computeAll(); }
+  });
+  nkc.addEventListener('change',()=>{
+    const v=parseFloat(nkc.value);
+    if(v>=1&&v<=44){ S.kSpacer=v; computeAll(); }
+  });
+
+  // Corner Selector
+  const cornerSel = document.getElementById('cornerSelect');
+  if(cornerSel){
+    cornerSel.addEventListener('change', (e) => {
+      S.Corner = e.target.value;
+      computeAll();
+    });
+  }
+
+  // Init charts
+  initTransfer();
+  initOutput();
+  initPareto();
+  initSpacer();
+  initExtraCharts();
+
+  // Apply Theme
+  if(localStorage.getItem('fet2snn-theme') === 'dark') {
+    toggleTheme();
+  }
+
+  // Init table
+  renderTbl();
+});
+
+// ============================================================
+//  BSIM-CMG 112.1.0 MODEL CARD GENERATOR
+// ============================================================
+let bGeomod=3;
+
+function bsimWeff(){
+  const H=parseFloat(document.getElementById('nHfin').value)||40;
+  const T=parseFloat(document.getElementById('nTfin').value)||8;
+  const DF=parseFloat(document.getElementById('nDelfin').value)||0;
+  const N=parseFloat(document.getElementById('nNfinB').value)||10;
+  const D=parseFloat(document.getElementById('nDiam').value)||8;
+  let w=0,eq='';
+  if(bGeomod===1){
+    w=N*2*H;
+    eq=`${N} × 2 × ${H} = ${w.toFixed(1)} nm`;
+  } else if(bGeomod===3){
+    const Wtop=Math.max(T-DF,0);
+    const Lsw=Math.sqrt(H*H+(DF/2)*(DF/2));
+    const th=(Math.atan(DF/(2*H))*180/Math.PI).toFixed(1);
+    w=N*(2*Lsw+Wtop);
+    eq=`${N}×[2×${Lsw.toFixed(2)}+${Wtop.toFixed(1)}] = ${w.toFixed(1)} nm  [θ=${th}°]`;
+  } else if(bGeomod===6){
+    w=N*2*(H+T);
+    eq=`${N}×2×(${H}+${T}) = ${w.toFixed(1)} nm`;
+  } else if(bGeomod===7){
+    w=N*Math.PI*D;
+    eq=`${N}×π×${D} = ${w.toFixed(1)} nm`;
+  }
+  document.getElementById('bWeff').textContent=w.toFixed(1)+' nm';
+  document.getElementById('bWeffEq').textContent=eq;
+  return w;
+}
+
+function selGeomod(n){
+  bGeomod=n;
+  [1,3,6,7].forEach(i=>{ const el=document.getElementById('gm'+i); if(el) el.classList.remove('gm-active'); });
+  const a=document.getElementById('gm'+n);
+  if(a) a.classList.add('gm-active');
+  genBsimCard();
+}
+
+function genBsimCard(){
+  const H=parseFloat(document.getElementById('nHfin').value)||40;
+  const T=parseFloat(document.getElementById('nTfin').value)||8;
+  const DF=parseFloat(document.getElementById('nDelfin').value)||0;
+  const N=parseFloat(document.getElementById('nNfinB').value)||10;
+  const D=parseFloat(document.getElementById('nDiam').value)||8;
+  const BULKMOD=parseInt(document.getElementById('selBulk').value);
+  const weff=bsimWeff();
+  const d=computeDevice(S);
+  const Wum=d.Wm*1e6;
+
+  const VTH0=d.Vth.toFixed(4);
+  const U0=d.muEff.toFixed(2);
+  const VSAT=Math.round(0.5*d.muEff*1e-4*1e7);
+  const ETA0=(d.DIBL/1000).toFixed(4);
+  const TOXE=(S.EOT*1e-9).toExponential(3);
+  const TOXP=(S.EOT*.85e-9).toExponential(3);
+  const CDSC=((d.SS/60-1)*2.4e-4).toExponential(2);
+  const TEMP=(S.T+273.15).toFixed(2);
+  const gNames={1:'Double-Gate',3:'Triple-Gate FinFET',6:'GAA Rect. Nanosheet',7:'GAA Cylindrical NW'};
+
+  let finBlock='';
+  if(bGeomod===3){
+    const Wtop=Math.max(T-DF,0).toFixed(1);
+    const th=(Math.atan(DF/(2*H))*180/Math.PI).toFixed(1);
+    finBlock=`+ HFIN    = ${(H*1e-9).toExponential(3)}   $ Fin height      : ${H} nm\n+ TFIN    = ${(T*1e-9).toExponential(3)}   $ Bottom fin width: ${T} nm\n+ DELFIN  = ${(DF*1e-9).toExponential(3)}   $ Taper (W_top=${Wtop}nm, θ=${th}°)\n+ NFIN    = ${N}`;
+  } else if(bGeomod===6){
+    finBlock=`+ HFIN    = ${(H*1e-9).toExponential(3)}   $ Sheet thickness : ${H} nm\n+ TFIN    = ${(T*1e-9).toExponential(3)}   $ Sheet width     : ${T} nm\n+ NFIN    = ${N}                 $ Stacked sheets`;
+  } else if(bGeomod===7){
+    finBlock=`+ HFIN    = ${(D*1e-9).toExponential(3)}   $ NW diameter : ${D} nm\n+ TFIN    = ${(D*1e-9).toExponential(3)}\n+ NFIN    = ${N}                 $ Nanowires`;
+  } else {
+    finBlock=`+ HFIN    = ${(H*1e-9).toExponential(3)}\n+ TFIN    = ${(T*1e-9).toExponential(3)}\n+ NFIN    = ${N}`;
+  }
+
+  const card=
+`* ================================================================
+*  BSIM-CMG 112.1.0  —  Auto-Generated Starting-Point Model Card
+*  Tool    : FET2SNN Pre-TCAD Simulator
+*  Date    : ${new Date().toLocaleString()}
+*  Geometry: ${gNames[bGeomod]} (GEOMOD=${bGeomod})
+*  Weff    : ${weff.toFixed(1)} nm  |  Lg=${S.Lg} nm  |  T=${S.T}°C
+* ----------------------------------------------------------------
+*  Parameters marked [~] are starting estimates.
+*  Extract them from Id-Vg / Id-Vd / CV measurements.
+* ================================================================
+
+.model nsfet nmos level=72
+
+*—— Version & Mode ——————————————————————————
++ VERSION  = 112.1
++ GEOMOD   = ${bGeomod}             $ ${gNames[bGeomod]}
++ BULKMOD  = ${BULKMOD}             $ ${BULKMOD===0?'SOI':'Bulk'} substrate
++ CRYOMOD  = 0             $ 0=RT; set 1 or 2 for cryogenic (4K)
+
+*—— Fin / Sheet Geometry ————————————————————
+${finBlock}
+
+*—— Gate Dielectric ——————————————————————————
++ TOXE    = ${TOXE}   $ m  Electrical EOT = ${S.EOT} nm
++ TOXP    = ${TOXP}   $ m  Physical oxide (≈0.85×EOT for HfO₂)
++ EPSROX  = 22.0       $ HfO₂ gate dielectric (εr)
++ TOXREF  = ${TOXE}   $ Reference oxide for mobility model
+
+*—— Threshold Voltage ————————————————————————
++ VTH0    = ${VTH0}   $ V  [FET2SNN: Vth at Vds=0, T=${S.T}°C]
++ K1      = 0.5        $ [~] Body-effect coefficient (√V)
++ K2      = 0.0        $ [~] 2nd-order body effect
++ DVTP0   = 1e-10      $ [~] DITS pocket implant coeff
++ DVTP1   = 0.05       $ [~] DITS exponent
+
+*—— Short-Channel Effects (DIBL=${d.DIBL.toFixed(1)} mV/V) —————
++ ETA0    = ${ETA0}   $ V/V  DIBL [= DIBL_mV/1000]
++ DSUB    = 0.5        $ [~] DIBL subthreshold exponent
++ CDSCD   = 0.0        $ [~] DIBL vs doping sensitivity
++ PSCBE1  = 4.24e8     $ [~] Substrate current body-effect
++ PSCBE2  = 1e-5       $ [~]
+
+*—— Subthreshold Swing (SS=${d.SS.toFixed(1)} mV/dec) ——————
++ PHIN    = 0.05       $ [~] Surface potential correction
++ CDSC    = ${CDSC}   $ [~] D/S-to-channel coupling [~SS−60 proxy]
++ CDSCB   = 0.0        $ [~] Body-bias sensitivity of CDSC
+
+*—— Mobility (μ_eff=${d.muEff.toFixed(1)} cm²/V·s at ${S.T}°C) ——
++ U0      = ${U0}    $ cm²/V·s  Low-field mobility
++ UA      = 1e-9       $ [~] 1st-order degradation (V⁻¹)
++ UB      = 0.0        $ [~] 2nd-order degradation (V⁻²)
++ UC      = 0.0        $ [~] Body-bias degradation
++ ETAMOB  = 2.0        $ [~] Vertical field exponent
+
+*—— Velocity Saturation (Esat=1×10⁵ V/cm) ——————
++ VSAT    = ${VSAT}   $ m/s  [≈½×μ×Esat = ${VSAT} m/s]
++ VSATCV  = ${VSAT}   $ m/s  (CV model)
++ DELTA   = 0.1        $ [~] Vdsat smoothing parameter
++ PSAT    = 2.0        $ [~] Velocity saturation exponent
+
+*—— Channel Doping ——————————————————————————
++ NDEP    = ${S.Nch.toExponential(2)}   $ cm⁻³  Channel doping
++ NSD     = ${S.NSD.toExponential(2)}   $ cm⁻³  S/D doping
++ NGATE   = 0          $ Metal gate (0); use >0 for poly gate
+
+*—— Temperature (T=${S.T}°C = ${TEMP} K) ——————————
++ TNOM    = 298.15     $ K  Nominal (25°C)
++ TEMP    = ${TEMP}  $ K  Operating temperature
++ KT1     = -0.11      $ [~] Vth temperature coeff (V/K)
++ KT1L    = 0.0        $ [~] Length-dependent KT1
++ KT2     = 0.022      $ [~] Body-bias temp coeff
++ UTE     = -1.5       $ [~] Mobility temp exponent
+
+*—— S/D Series Resistance (RDSMOD) ——————————
++ RDSMOD  = 0          $ 0=bias-independent; 1=bias-dependent
++ RDSWMIN = 50         $ [~] Ω·µm  Minimum Rds·W
++ RDSW    = 200        $ [~] Ω·µm  Width-scaled Rds
+
+*—— Capacitance ——————————————————————————————
++ CGEOMOD = 1          $ Gate cap geometry (1=FinFET/NS aware)
++ CGSO    = 1e-10      $ [~] F/m  Gate-source overlap
++ CGDO    = 1e-10      $ [~] F/m  Gate-drain overlap
++ CIT     = 0.0        $ [~] Interface trap cap density
+
+* ================================================================
+*  SPICE instance usage:
+*    M1 d g s b nsfet L=${(S.Lg*1e-9).toExponential(2)} NFIN=${N}
+*
+*  Recommended extraction sequence (BSIM-CMG §4):
+*    1) Id-Vg Vd=50mV  → VTH0, CDSC (SS), ETA0 (DIBL)
+*    2) gm-Vg low Vd   → U0, UA, ETAMOB
+*    3) Id-Vd multi-Vg → VSAT, PSAT, DELTA
+*    4) Id-Vg multi-T  → KT1, UTE, KT2
+*    5) C-V 1MHz       → CGSO, CGDO, CIT
+*    6) T=4K: CRYOMOD=1 → KT11, UDS, UDD, TLOW
+* ================================================================`;
+
+  document.getElementById('bsimCard').textContent=card;
+}
+
+function copyBsimCard(){
+  navigator.clipboard.writeText(document.getElementById('bsimCard').textContent)
+    .then(()=>{ const b=event.target.closest('button'); const orig=b.innerHTML; b.innerHTML='<i class="fas fa-check"></i> Copied!'; setTimeout(()=>b.innerHTML=orig,2000); })
+    .catch(()=>alert('Copy failed — please select and copy manually.'));
+}
+
+function dlBsimCard(){
+  dl(document.getElementById('bsimCard').textContent,'bsimcmg_model.mod','text/plain');
+}
+
+function wireBsim(slId,nId){
+  const sl=document.getElementById(slId);
+  const nm=document.getElementById(nId);
+  if(!sl||!nm)return;
+  sl.addEventListener('input',()=>{ nm.value=sl.value; genBsimCard(); });
+  nm.addEventListener('change',()=>{ sl.value=nm.value; genBsimCard(); });
+}
+
+  // First compute
+  computeAll();
+
+// ============================================================
+//  SENTAURUS DEVICE TCAD DECK GENERATOR
+// ============================================================
+function genSentDeck(){
+  const ge=id=>document.getElementById(id);
+  const cbFermi=ge('cbFermi')?.checked??true;
+  const cbMLDA=ge('cbMLDA')?.checked??true;
+  const cbMob=ge('cbMob')?.checked??true;
+  const cbTherm=ge('cbTherm')?.checked??true;
+  const cbStress=ge('cbStress')?.checked??true;
+  const cbBTB=ge('cbBTB')?.checked??false;
+  const cbGateTunn=ge('cbGateTunn')?.checked??false;
+  const cbAva=ge('cbAva')?.checked??false;
+  const cbTraps=ge('cbTraps')?.checked??false;
+  const cbVar=ge('cbVar')?.checked??false;
+  const cbAC=ge('cbAC')?.checked??false;
+  const cbNoise=ge('cbNoise')?.checked??false;
+  const simType=document.querySelector('input[name="simType"]:checked')?.value??'IdVg';
+  const d=computeDevice(S);
+
+  // Update preview panel
+  const prev=ge('sentPrev');
+  if(prev) prev.innerHTML=[
+    {n:'Lg',v:S.Lg+' nm',c:''},
+    {n:'Wns',v:S.Wns+' nm',c:''},
+    {n:'Tns',v:S.Tns+' nm',c:''},
+    {n:'N\u2093',v:S.Nstacks,c:''},
+    {n:'EOT',v:S.EOT+' nm',c:'blue'},
+    {n:'V\u1d05\u1d05',v:S.Vdd+' V',c:'green'},
+    {n:'V\u209c\u210e',v:d.Vth.toFixed(3)+' V',c:''},
+    {n:'SS',v:d.SS.toFixed(1)+' mV/d',c:''},
+    {n:'DIBL',v:d.DIBL.toFixed(1)+' mV/V',c:'mag'},
+  ].map(p=>`<div class="pi ${p.c}" style="padding:.45rem .65rem"><div class="pn">${p.n}</div><div class="pv" style="font-size:.82rem">${p.v}</div></div>`).join('');
+
+  // ---- Physics block ----
+  let ph='';
+  if(cbFermi) ph+='  Fermi\n';
+  if(cbMLDA) ph+=`  EffectiveIntrinsicDensity(BandGapNarrowing(Slotboom(Fermi)))\n  MultiValleyFDInt(Parabolic)\n  eQuantumPotential(MLDA)\n  hQuantumPotential(MLDA)\n  ThinLayer\n  Nonparabolicity\n  AutoOrientation\n`;
+  if(cbMob) ph+=`  Mobility(\n    PhuMob\n    Enormal(Lombardi AutoOrientation)\n    HighFieldSaturation(Canali GradQuasiFermi AutoOrientation)\n    PiezoMob(FirstOrder Kanda Enormal eDOS)\n    BalMob(KVM FermiDirac FrensleyRule)\n    CarrierCarrierScattering(ConwellWeisskopf)\n    IncompleteIonization\n    MobilityAveraging(ElementEdge)\n  )\n`;
+  ph+=`  Recombination(\n    SRH(Scharfetter DopingDependence TempDependence FieldEnhancement(Schenk))\n    Auger(WithGeneration)\n    Radiative\n`;
+  if(cbBTB) ph+=`    Band2Band(E2 Model=Hurkx NonLocalPath Franz(TwoBand))\n    Band2Band(HH Model=Hurkx NonLocalPath Franz(TwoBand))\n`;
+  if(cbAva) ph+=`    eImpact(UniBo2 CarrierTempDrive)\n    hImpact(UniBo2 CarrierTempDrive)\n`;
+  ph+=`    TrapAssistedAuger\n  )\n  Traps\n`;
+  if(cbTherm) ph+=`  Thermodynamic\n  ThermalConductivity(AllDep)\n  HeatCapacity(TempDep)\n  MSPeltierHeat\n`;
+  if(cbStress) ph+=`  Piezo(\n    Model(Stress(eStress hStress))\n    DOS(eMass hMass)\n  )\n`;
+  if(cbGateTunn) ph+=`  eBarrierTunneling(GateTunnel Schroedinger)\n  hBarrierTunneling(GateTunnel Schroedinger)\n`;
+
+  // ---- Trap definitions ----
+  const traps=cbTraps?`Traps {\n  (Acceptor Level Conc=5e11 EnDistribution=Gaussian EnergyMid=0 fromMidBandGap\n   Position(interface regular))\n  (Donor Conc=1e18 EnergyMid=0 fromMidBandGap Region="HfO2")\n  (FixedCharge Conc=5e10 Position(interface))\n}`  :'';
+
+  // ---- Nonlocal meshes ----
+  const nlm=cbGateTunn?`NonLocalMesh "GateTunnel" {\n  Electrode = "gate"\n  Length = 5e-7\n  Discretization = 1e-8\n  EnergyResolution = 0.001\n  Permeation = 0.5e-7\n}\nNonLocalMesh "QW" {\n  RegionInterface = "channel/gateoxide"\n  Length = 10e-7\n  Permeation = 1e-7\n  Direction = (0 0 1)\n}`:'';
+
+  // ---- Plot variables ----
+  let pv=`  eDensity hDensity\n  ElectricField/Vector\n  CurrentPotential\n  ConductionBandEnergy ValenceBandEnergy\n  Potential SpaceCharge`;
+  if(cbMLDA) pv+=`\n  eQuantumPotential hQuantumPotential eQMDensity`;
+  if(cbTherm) pv+=`\n  LatticeTemperature\n  lHeatFlux/Vector TotalHeat`;
+  if(cbStress) pv+=`\n  Stress/Tensor\n  eMobilityStressFactorXX eMobilityStressFactorYY eMobilityStressFactorZZ`;
+  if(cbBTB||cbGateTunn) pv+=`\n  eBarrierTunneling hBarrierTunneling`;
+  if(cbTraps) pv+=`\n  eTrappedCharge hTrappedCharge\n  TotalTrapConcentration TrapOccupation_0`;
+  if(cbVar) pv+=`\n  RandomizedDoping\n  HighFieldEntranceMask`;
+  if(cbNoise) pv+=`\n  ReLNVXVSD ImLNVXVSD`;
+
+  // ---- Math block ----
+  const mathB=`Math {\n  Number_of_Threads = 8\n  Number_of_AssemblyThreads = 4\n  Number_of_SolverThreads = 8\n  StackSize = 20000000\n  Method = Blocked\n  SubMethod = Super\n  ExtendedPrecision(128)\n  AverageBoxMethod\n  WeightedVoronoiBox\n  NewtonParameters {\n    Iterations = 25\n    NotDamped = 20\n    LineSearchDamping = 0.5\n    RhsFactor = 10\n    UpdateFactor = 0.1\n    BankRoseDamping\n    AcceptNewtonParameter { ReferenceStep = 1e-9 }\n  }\n  Transient = TRBDF\n  CheckTransientError\n  TransientDigits = 3\n  Extrapolate\n  ExtrapolateOrder = 2\n  ExtrapolateMinStep = 1e-5\n  CNormPrint\n}`;
+
+  const Vg_max=(Math.max(S.Vdd,1.2)).toFixed(2);
+  const Vd_max=(Math.max(S.Vdd,1.0)).toFixed(2);
+  const Vdd=S.Vdd;
+  const Vop=(S.Vdd*0.6).toFixed(2);
+  const T_K=(S.T+273.15).toFixed(2);
+  const thC=cbTherm?'Temperature ':'';
+
+  // ---- Solve sequences ----
+  const init=`  # Initial solution\n  Coupled (Iterations=40) { Poisson }\n  Coupled (Iterations=40) { Poisson Electron Hole Contact Circuit }\n  ${cbTherm?'Coupled { Poisson Electron Hole Contact Circuit Temperature }':''}`;
+
+  let sv='';
+  if(['IdVg','Both','Full'].includes(simType)){
+    sv+=`${init}\n\n  # Ramp drain to Vd = 0.05 V (linear region)\n  Quasistationary (\n    InitialStep=0.01 MaxStep=0.05 MinStep=1e-4\n    Increment=1.5 Decrement=2.0\n    Goal { Name="drain" Voltage=0.05 }\n  ) { Coupled { Poisson Electron Hole ${thC}} }\n  Save (FilePrefix="nsfet_vd50mV")\n\n  # Transfer characteristic — linear region (Vd=50mV)\n  Quasistationary (\n    InitialStep=0.02 MaxStep=0.05 MinStep=0.001\n    Increment=1.5 Decrement=2.0\n    Goal { Name="gate" Voltage=${Vg_max} }\n    Plot { range=(0,1) intervals=12 }\n    Extraction { IdVg gm_Vg }\n    BreakCriteria { Current(Contact="drain" MaxVal=1e-3) }\n  ) { Coupled { Poisson Electron Hole ${thC}} }\n  Save (FilePrefix="nsfet_IdVg_lin")\n\n  Restore (FilePrefix="nsfet_vd50mV")\n\n  # Ramp drain to Vd = ${Vdd} V (saturation)\n  Quasistationary (\n    Goal { Name="drain" Voltage=${Vdd} }\n  ) { Coupled { Poisson Electron Hole ${thC}} }\n\n  # Transfer characteristic — saturation region (Vd=${Vdd}V)\n  Quasistationary (\n    InitialStep=0.02 MaxStep=0.05 MinStep=0.001\n    Increment=1.5 Decrement=2.0\n    Goal { Name="gate" Voltage=${Vg_max} }\n    Plot { range=(0,1) intervals=12 }\n    Extraction { IdVg gm_Vg }\n  ) { Coupled { Poisson Electron Hole ${thC}} }\n  Save (FilePrefix="nsfet_IdVg_sat")\n`;
+  }
+  if(['IdVd','Both','Full'].includes(simType)){
+    if(simType==='IdVd') sv+=init+'\n';
+    sv+=`\n  # Output characteristics: Vd = 0 \u2192 ${Vd_max} V at Vg = 0.4, 0.6, 0.8, ${Vdd}\n  Foreach Vg (0.4 0.6 0.8 ${Vdd}) {\n    Quasistationary (\n      Goal { Name="drain" Voltage=0.0 }\n      Goal { Name="gate"  Voltage=0.0 }\n    ) { Coupled { Poisson Electron Hole } }\n    Quasistationary (\n      InitialStep=0.01 MaxStep=0.05\n      Goal { Name="gate" Voltage=$Vg }\n    ) { Coupled { Poisson Electron Hole } }\n    Quasistationary (\n      InitialStep=0.01 MaxStep=0.05 MinStep=1e-4\n      Increment=1.5 Decrement=2.0\n      Goal { Name="drain" Voltage=${Vd_max} }\n      Plot { range=(0,1) intervals=20 }\n      Extraction { IdVd gds_Vd }\n    ) { Coupled { Poisson Electron Hole ${thC}} }\n  }\n`;
+  }
+  if(['Transient','Full'].includes(simType)){
+    sv+=`\n  # Transient — inverter pulse response\n  # Pulse: 0 \u2192 ${Vdd} V \u2192 0 | rise/fall=2ps | period=20ps | total=100ps\n  Transient (\n    InitialTime=0 FinalTime=100e-12\n    InitialStep=1e-15 MaxStep=1e-12 MinStep=1e-18\n    Increment=1.5 Decrement=2.0\n    Plot { Time=(range=(0,100e-12) intervals=100) }\n  ) {\n    Plugin (Iterations=2 BreakOnFailure) {\n      Coupled { Poisson Electron Hole ${cbTherm?'Temperature Circuit':'Contact'} }\n    }\n  }\n`;
+  }
+  if(['AC','Full'].includes(simType)||cbAC){
+    sv+=`\n  # Bias to operating point\n  Quasistationary (\n    Goal { Name="drain" Voltage=${Vdd} }\n    Goal { Name="gate"  Voltage=${Vop} }\n  ) { Coupled { Poisson Electron Hole } }\n\n  # AC small-signal: 1 MHz \u2192 100 GHz (50 pts/decade)\n  ACCoupled (\n    StartFrequency=1e6 EndFrequency=1e11\n    NumberOfPoints=50 Decade\n    Node(drain gate source)\n    Exclude(vdd gnd)\n    ObservationNode(drain gate)\n    ACExtract="nsfet_ac_des"\n  ) { Poisson Electron Hole Contact }\n`;
+    if(cbNoise) sv+=`\n  # Noise analysis: 1 Hz \u2192 100 GHz\n  NoisePlot {\n    StartFrequency=1 EndFrequency=1e11\n    NumberOfPoints=50 Decade\n    Node(drain) ObservationNode(drain)\n  } { Poisson Electron Hole }\n`;
+  }
+
+  // ---- Variability block ----
+  const varB=cbVar?`\n* ----------------------------------------------------------------\n* Variability sIFM — run: sdevice -e nsfet_des.cmd --num-samples 500\n* ----------------------------------------------------------------\nsIFM {\n  RandomDopant(\n    Type=Doping IncludeMobility IncludeBandGapNarrowing\n    NumberOfSamples=500\n    CSVFilePrefix="nsfet_rdf"\n  )\n  WorkFunctionVariation(\n    Surface="gate" Amplitude=0.05 Lambda=2e-6\n    CorrelationFunction=Gaussian\n    NumberOfSamples=500\n    CSVFilePrefix="nsfet_wfv"\n  )\n  GeometricVariation(\n    Surface="channel" Amplitude_Iso=5e-8\n    CorrelationFunction=Exponential\n    NumberOfSamples=200\n    CSVFilePrefix="nsfet_lgv"\n  )\n}`  :'';
+
+  // ---- Mixed-mode system ----
+  const sysB=['Transient','Full'].includes(simType)?`System {\n  NSFET nfet (gate=in drain=out source=gnd) { Parameters { WorkFunction=4.6 } }\n  NSFET pfet (gate=in drain=out source=vdd) { Parameters { WorkFunction=4.9 } }\n  Vsource_pset vdd (vdd gnd) { dc=${Vdd} }\n  Vsource_pset vin (in gnd) {\n    pulse(0 ${Vdd} 0 2e-12 2e-12 8e-12 20e-12)\n  }\n  Resistor_pset rload (out vdd) { resistance=10e3 }\n  ThermalNode T_chip\n  ThermalNode T_ambient { Temperature=300 }\n  ThermalResistor Rth (T_chip T_ambient) { ThermalResistance=0.05 }\n  Set (vdd=${Vdd} in=0.0)\n}`:'* (Enable Transient or Full suite to activate mixed-mode circuit)';
+
+  // ---- Assemble full deck ----
+  const deck=
+`* ================================================================
+*  Sentaurus Device Input Deck  —  3-Stack Nanosheet FET
+*  Generated by FET2SNN Pre-TCAD Simulator  |  ${new Date().toLocaleString()}
+* ----------------------------------------------------------------
+*  Geometry : Lg=${S.Lg}nm  Wns=${S.Wns}nm  Tns=${S.Tns}nm  Nstacks=${S.Nstacks}
+*  EOT=${S.EOT}nm  Vdd=${S.Vdd}V  Nch=${S.Nch.toExponential(2)}cm\u207b\u00b3  T=${S.T}\u00b0C
+*  Vth=${d.Vth.toFixed(3)}V  SS=${d.SS.toFixed(1)}mV/dec  DIBL=${d.DIBL.toFixed(1)}mV/V
+*  \u03bc_eff=${d.muEff.toFixed(1)}cm\u00b2/V\u00b7s  Ion=${(d.Ion*1e6/(d.Wm*1e6)).toFixed(1)}\u00b5A/\u00b5m
+* ----------------------------------------------------------------
+*  Sentaurus Device Version: T-2022.03 or later
+*  Run: sdevice nsfet_des.cmd
+* ================================================================
+
+Device NSFET {
+  File {
+    Grid      = "nsfet_msh.tdr"
+    Parameter = "nsfet.par"
+    Current   = "nsfet_des.plt"
+    Plot      = "nsfet_des.tdr"
+    Output    = "nsfet_des.log"
+    Save      = "nsfet_des.sav"${cbAC?'\n    ACExtract  = "nsfet_ac_des.plt"':''}${cbNoise?'\n    NoisePlot  = "nsfet_noise_des"':''}
+  }
+
+  Electrode {
+    { Name="gate"      Voltage=0.0  WorkFunction=4.6  DistResistance=0.1e-8 }
+    { Name="drain"     Voltage=0.0  DistResistance=0.1e-8 }
+    { Name="source"    Voltage=0.0  DistResistance=0.1e-8 }
+    { Name="substrate" Voltage=0.0 }
+  }
+
+  Physics {
+${ph}  }
+
+  Plot {
+${pv}
+  }
+
+  CurrentPlot {
+    Current(contact=("drain" "gate" "source"))
+    Voltage(contact=("drain" "gate" "source" "substrate"))${cbTherm?'\n    Temperature(contact=("gate"))':''}
+    # Extracted: Vt  SS  DIBL  gm  gds  Ron  Ion  Ioff
+  }
+}
+
+${traps}
+${nlm}
+
+* ================================================================
+*  Mixed-Mode Circuit
+* ================================================================
+${sysB}
+
+* ================================================================
+*  Math / Numerics
+* ================================================================
+${mathB}
+
+* ================================================================
+*  Solve Sequence
+* ================================================================
+Solve {
+${sv}}
+${varB}
+
+* ================================================================
+*  Extraction targets (in .plt file)
+* ================================================================
+* Threshold voltage (Vt):    extrapolated from gm-Vg at Vd=0.05V
+* Subthreshold swing (SS):   slope of log10(Id)-Vg, Vd=0.05V
+* DIBL:                      DVt(Vd=Vdd) - DVt(Vd=0.05) normalized
+* Peak gm:                   max dId/dVg from IdVg_sat
+* gds:                       dId/dVd from IdVd at Vg=Vdd
+* fT (from AC):              |H21|=0dB extrapolation
+* fmax (from AC):            |Gmax|=0dB extrapolation
+* Ion/Ioff ratio:            Ion@Vg=Vdd,Vd=Vdd  /  Ioff@Vg=0,Vd=Vdd
+
+* End of deck
+* ================================================================`;
+
+  ge('sentDeck').textContent=deck;
+}
+
+function copySentDeck(){
+  navigator.clipboard.writeText(ge2('sentDeck').textContent)
+    .then(()=>{ const b=event.target.closest('button'); const o=b.innerHTML; b.innerHTML='<i class="fas fa-check"></i> Copied!'; setTimeout(()=>b.innerHTML=o,2000); })
+    .catch(()=>alert('Copy failed \u2014 please select manually.'));
+}
+function ge2(id){ return document.getElementById(id); }
+
+function dlSentDeck(){
+  dl(document.getElementById('sentDeck').textContent,'nsfet_des.sdevice','text/plain');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  // Wire BSIM-CMG inputs
+  wireBsim('slHfin','nHfin');
+  wireBsim('slTfin','nTfin');
+  wireBsim('slDelfin','nDelfin');
+  wireBsim('slNfinB','nNfinB');
+  wireBsim('slDiam','nDiam');
+
+  // Generate initial BSIM-CMG card
+  genBsimCard();
+});
+</script>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    const container = document.getElementById('threeCanvas');
+    if(container) {
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a0a1a);
+      scene.fog = new THREE.FogExp2(0x0a0a1a, 0.005);
+      
+      const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera.position.set(5, 4.5, 8);
+      camera.lookAt(0, 0.5, 0);
+      
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+      
+      const labelRenderer = new CSS2DRenderer();
+      labelRenderer.setSize(container.clientWidth, container.clientHeight);
+      labelRenderer.domElement.style.position = 'absolute';
+      labelRenderer.domElement.style.top = '0px';
+      labelRenderer.domElement.style.left = '0px';
+      labelRenderer.domElement.style.pointerEvents = 'none';
+      container.appendChild(labelRenderer.domElement);
+      
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.05;
+      controls.autoRotate = false;
+      controls.enableZoom = true;
+      controls.enablePan = true;
+      
+      const ambientLight = new THREE.AmbientLight(0x404060);
+      scene.add(ambientLight);
+      const mainLight = new THREE.DirectionalLight(0xffffff, 1.2);
+      mainLight.position.set(2, 5, 3);
+      mainLight.castShadow = true;
+      mainLight.shadow.mapSize.width = 1024;
+      mainLight.shadow.mapSize.height = 1024;
+      scene.add(mainLight);
+      const fillLight = new THREE.PointLight(0x6688ff, 0.5);
+      fillLight.position.set(-1, 2, 2);
+      scene.add(fillLight);
+      const backLight = new THREE.PointLight(0xffaa66, 0.4);
+      backLight.position.set(0, 1.5, -2);
+      scene.add(backLight);
+      const rimLight = new THREE.PointLight(0xffaa88, 0.3);
+      rimLight.position.set(1, 1, -1.5);
+      scene.add(rimLight);
+      
+      const gridHelper = new THREE.GridHelper(12, 20, 0x88aaff, 0x335588);
+      gridHelper.position.y = -1.2;
+      scene.add(gridHelper);
+      
+      let deviceGroup = null;
+      let meshGroup = null;
+      let labelGroup = null;
+      let showMesh = true;
+      
+      function createLabel(text, color, position, fontSize='12px') {
+          const div = document.createElement('div');
+          div.textContent = text;
+          div.style.color = color;
+          div.style.fontSize = fontSize;
+          div.style.fontWeight = 'bold';
+          div.style.backgroundColor = 'rgba(0,0,0,0.7)';
+          div.style.padding = '2px 6px';
+          div.style.borderRadius = '12px';
+          div.style.border = `1px solid ${color}`;
+          div.style.fontFamily = 'monospace';
+          div.style.backdropFilter = 'blur(4px)';
+          const label = new CSS2DObject(div);
+          label.position.copy(position);
+          return label;
+      }
+      
+      function addTCADMesh(deviceBounds) {
+          const group = new THREE.Group();
+          const { minX, maxX, minY, maxY, minZ, maxZ } = deviceBounds;
+          const width = maxX - minX;
+          const height = maxY - minY;
+          const depth = maxZ - minZ;
+          
+          const boxGeo = new THREE.BoxGeometry(width, height, depth);
+          const boxEdges = new THREE.EdgesGeometry(boxGeo);
+          const boxWire = new THREE.LineSegments(boxEdges, new THREE.LineBasicMaterial({ color: 0x88aaff, linewidth: 2 }));
+          boxWire.position.set(minX + width/2, minY + height/2, minZ + depth/2);
+          group.add(boxWire);
+          
+          const step = 0.4;
+          const lineMat = new THREE.LineBasicMaterial({ color: 0x66aaff });
+          for (let y = minY; y <= maxY + 0.01; y += step) {
+              for (let z = minZ; z <= maxZ + 0.01; z += step) {
+                  const points = [new THREE.Vector3(minX, y, z), new THREE.Vector3(maxX, y, z)];
+                  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                  const line = new THREE.Line(geometry, lineMat);
+                  group.add(line);
+              }
+          }
+          for (let x = minX; x <= maxX + 0.01; x += step) {
+              for (let z = minZ; z <= maxZ + 0.01; z += step) {
+                  const points = [new THREE.Vector3(x, minY, z), new THREE.Vector3(x, maxY, z)];
+                  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                  const line = new THREE.Line(geometry, lineMat);
+                  group.add(line);
+              }
+          }
+          for (let x = minX; x <= maxX + 0.01; x += step) {
+              for (let y = minY; y <= maxY + 0.01; y += step) {
+                  const points = [new THREE.Vector3(x, y, minZ), new THREE.Vector3(x, y, maxZ)];
+                  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+                  const line = new THREE.Line(geometry, lineMat);
+                  group.add(line);
+              }
+          }
+          
+          const sphereMat = new THREE.MeshStandardMaterial({ color: 0xff8888, emissive: 0x441111 });
+          for (let x = minX; x <= maxX + 0.01; x += step) {
+              for (let y = minY; y <= maxY + 0.01; y += step) {
+                  for (let z = minZ; z <= maxZ + 0.01; z += step) {
+                      const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), sphereMat);
+                      sphere.position.set(x, y, z);
+                      group.add(sphere);
+                  }
+              }
+          }
+          return group;
+      }
+      
+      window.update3DModel = function() {
+          if (!document.getElementById('threeCanvas')) return;
+          if (deviceGroup) scene.remove(deviceGroup);
+          if (labelGroup) scene.remove(labelGroup);
+          deviceGroup = new THREE.Group();
+          labelGroup = new THREE.Group();
+          
+          const Lg = parseFloat(document.getElementById('nLg').value) / 10;
+          const Wns = parseFloat(document.getElementById('nWns').value) / 10;
+          const Tns = parseFloat(document.getElementById('nTns').value) / 10;
+          const Nstacks = parseInt(document.getElementById('nNst').value);
+          const NSD = parseFloat(document.getElementById('slNSD')?.value || 1); 
+          
+          const canvasTex = document.createElement('canvas');
+          canvasTex.width = 512;
+          canvasTex.height = 512;
+          const ctxTex = canvasTex.getContext('2d');
+          ctxTex.fillStyle = '#8B4513';
+          ctxTex.fillRect(0, 0, 512, 512);
+          ctxTex.strokeStyle = '#D2B48C';
+          ctxTex.lineWidth = 2;
+          for (let i = 0; i < 512; i += 32) {
+              ctxTex.beginPath();
+              ctxTex.moveTo(i, 0);
+              ctxTex.lineTo(i, 512);
+              ctxTex.stroke();
+              ctxTex.moveTo(0, i);
+              ctxTex.lineTo(512, i);
+              ctxTex.stroke();
+          }
+          const substrateTexture = new THREE.CanvasTexture(canvasTex);
+          const substrateMat = new THREE.MeshStandardMaterial({ map: substrateTexture, roughness: 0.7, metalness: 0.1 });
+          const substrateGeo = new THREE.BoxGeometry(Wns + 0.8, 0.3, Lg + 0.8);
+          const substrate = new THREE.Mesh(substrateGeo, substrateMat);
+          substrate.position.y = -0.7;
+          substrate.receiveShadow = true;
+          substrate.castShadow = true;
+          deviceGroup.add(substrate);
+          
+          const sheetHeight = Tns;
+          const sheetWidth = Wns;
+          const spacing = 0.4;
+          const startY = -0.2;
+          
+          const sheetMat = new THREE.MeshStandardMaterial({ color: 0xCCCCCC, roughness: 0.2, metalness: 0.6 });
+          const highKMat = new THREE.MeshStandardMaterial({ color: 0xFFAA44, transparent: true, opacity: 0.4, emissive: 0x442200 });
+          const gateMat = new THREE.MeshStandardMaterial({ color: 0x3a86ff, metalness: 0.95, roughness: 0.25, transparent: true, opacity: 0.65 });
+          const innerSpacerMat = new THREE.MeshStandardMaterial({ color: 0x444444, metalness: 0.3, roughness: 0.4 });
+          
+          const sdIntensity = Math.min(1, NSD);
+          const sdColor = new THREE.Color().setHSL(0.05, 1, 0.5 * (0.7 + sdIntensity * 0.3));
+          const sdMat = new THREE.MeshStandardMaterial({ color: sdColor, metalness: 0.9, roughness: 0.2, emissive: 0x331100 });
+          
+          let minX = -sheetWidth/2 - 0.5;
+          let maxX = sheetWidth/2 + 0.5;
+          let minY = startY - 0.3;
+          let maxY = startY + Nstacks * (sheetHeight + spacing) - spacing + 0.3;
+          let minZ = -Lg/2 - 0.5;
+          let maxZ = Lg/2 + 0.5;
+          
+          for (let i = 0; i < Nstacks; i++) {
+              const y = startY + i * (sheetHeight + spacing);
+              
+              const sheetGeo = new THREE.BoxGeometry(sheetWidth, sheetHeight, Lg);
+              const sheet = new THREE.Mesh(sheetGeo, sheetMat);
+              sheet.position.y = y;
+              sheet.castShadow = true;
+              sheet.receiveShadow = false;
+              deviceGroup.add(sheet);
+              
+              const highKGeo = new THREE.BoxGeometry(sheetWidth + 0.06, sheetHeight + 0.06, Lg + 0.06);
+              const highKLayer = new THREE.Mesh(highKGeo, highKMat);
+              highKLayer.position.y = y;
+              deviceGroup.add(highKLayer);
+              
+              const gateGeo = new THREE.BoxGeometry(sheetWidth + 0.14, sheetHeight + 0.14, Lg + 0.14);
+              const gate = new THREE.Mesh(gateGeo, gateMat);
+              gate.position.y = y;
+              gate.castShadow = true;
+              deviceGroup.add(gate);
+              
+              if (i < Nstacks - 1) {
+                  const spacerGeo = new THREE.BoxGeometry(0.2, spacing, 0.35);
+                  const spacer = new THREE.Mesh(spacerGeo, innerSpacerMat);
+                  spacer.position.set(0, y + sheetHeight + spacing/2, 0);
+                  deviceGroup.add(spacer);
+              }
+              
+              const sdWidth = 0.25;
+              const sdHeight = sheetHeight * 0.85;
+              const sdLength = 0.6;
+              const source = new THREE.Mesh(new THREE.BoxGeometry(sdWidth, sdHeight, sdLength), sdMat);
+              const drain = new THREE.Mesh(new THREE.BoxGeometry(sdWidth, sdHeight, sdLength), sdMat);
+              source.position.set(-sheetWidth/2 - 0.3, y + sheetHeight/2, Lg/2 + 0.4);
+              drain.position.set( sheetWidth/2 + 0.3, y + sheetHeight/2, Lg/2 + 0.4);
+              source.castShadow = true;
+              drain.castShadow = true;
+              deviceGroup.add(source);
+              deviceGroup.add(drain);
+          }
+          
+          const labelPosY = startY + Nstacks * (sheetHeight + spacing) + 0.4;
+          const lgLabel = createLabel(`Lg = ${document.getElementById('nLg').value} nm`, '#88aaff', new THREE.Vector3(0, labelPosY, Lg/2 + 0.8), '12px');
+          const wnsLabel = createLabel(`Wns = ${document.getElementById('nWns').value} nm`, '#88aaff', new THREE.Vector3(sheetWidth/2 + 0.9, labelPosY, 0), '12px');
+          const tnsLabel = createLabel(`Tns = ${document.getElementById('nTns').value} nm`, '#88aaff', new THREE.Vector3(0, labelPosY - 0.3, -Lg/2 - 0.9), '12px');
+          const stacksLabel = createLabel(`Stacks = ${Nstacks}`, '#88aaff', new THREE.Vector3(-sheetWidth/2 - 1.0, labelPosY - 0.2, 0), '12px');
+          const sourceLabel = createLabel('Source', '#ff8888', new THREE.Vector3(-sheetWidth/2 - 0.7, 0.2, Lg/2 + 0.5), '10px');
+          const drainLabel = createLabel('Drain', '#ff8888', new THREE.Vector3(sheetWidth/2 + 0.7, 0.2, Lg/2 + 0.5), '10px');
+          const gateLabel = createLabel('Gate', '#88aaff', new THREE.Vector3(0, maxY + 0.2, 0), '10px');
+          const subLabel = createLabel('Substrate', '#ccaa88', new THREE.Vector3(0, -0.9, 0), '10px');
+          labelGroup.add(lgLabel, wnsLabel, tnsLabel, stacksLabel, sourceLabel, drainLabel, gateLabel, subLabel);
+          
+          scene.add(deviceGroup);
+          scene.add(labelGroup);
+          
+          if (meshGroup) scene.remove(meshGroup);
+          if (showMesh) {
+              const bounds = { minX, maxX, minY, maxY, minZ, maxZ };
+              meshGroup = addTCADMesh(bounds);
+              scene.add(meshGroup);
+          }
+      };
+      
+      window.toggleMesh = function() {
+          showMesh = !showMesh;
+          if (meshGroup) scene.remove(meshGroup);
+          if (showMesh) {
+              const Wns = parseFloat(document.getElementById('nWns').value) / 10;
+              const Lg = parseFloat(document.getElementById('nLg').value) / 10;
+              const Tns = parseFloat(document.getElementById('nTns').value) / 10;
+              const Nstacks = parseInt(document.getElementById('nNst').value);
+              const startY = -0.2;
+              const sheetHeight = Tns;
+              const spacing = 0.4;
+              const minX = -Wns/2 - 0.5;
+              const maxX = Wns/2 + 0.5;
+              const minY = startY - 0.3;
+              const maxY = startY + Nstacks * (sheetHeight + spacing) - spacing + 0.3;
+              const minZ = -Lg/2 - 0.5;
+              const maxZ = Lg/2 + 0.5;
+              const bounds = { minX, maxX, minY, maxY, minZ, maxZ };
+              meshGroup = addTCADMesh(bounds);
+              scene.add(meshGroup);
+          }
+      };
+
+      window.addEventListener('resize', () => {
+          const width = container.clientWidth;
+          const height = container.clientHeight;
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+          renderer.setSize(width, height);
+          labelRenderer.setSize(width, height);
+      });
+
+      function animate() {
+          requestAnimationFrame(animate);
+          controls.update();
+          renderer.render(scene, camera);
+          labelRenderer.render(scene, camera);
+      }
+      animate();
+      
+      window.update3DModel();
+    }
+</script>
+</body>
+</html>
